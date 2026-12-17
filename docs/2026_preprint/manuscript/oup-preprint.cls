@@ -1269,7 +1269,7 @@
   \if@modern%
       \if@large%
           \hbox to \textwidth{\raisebox{5pt}[0pt]{%
-          \parbox[b]{416pt}{\raggedright{{\sffamilyfontcnitalic\fontsize{8bp}{12}\selectfont \@journaltitle}, \sffamilyfontcn\@copyrightyear, \thepage--\thelastpage}\\[1pt]
+          \parbox[b]{416pt}{\raggedright{}% journal/year/page line removed for the working report
           
           {\ifx\@access\@empty
           \else
