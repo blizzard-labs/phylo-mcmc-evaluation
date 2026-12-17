@@ -22,7 +22,7 @@
 \newcommand{\Ur}{U_r}
 \newcommand{\alttext}[1]{\par\vspace{2pt}{\footnotesize\textit{Alt text:} #1}}
 
-\journaltitle{Preprint}
+\journaltitle{Holmes Lab Report}
 \copyrightyear{2026}
 \appnotes{Article}
 \firstpage{1}
@@ -32,7 +32,7 @@
 \author[1,$\ast$]{Krishna Bhatt}
 \authormark{Bhatt}
 \address[1]{\orgdiv{Holmes Lab, Department of Bioengineering}, \orgname{University of California, Berkeley}, \orgaddress{\state{CA}, \country{USA}}}
-\corresp[$\ast$]{Corresponding author: Krishna Bhatt.\confirm{corresponding e-mail address}}
+\corresp[$\ast$]{Corresponding author: Krishna Bhatt [krishbhatt2019@gmail.com]}
 
 \abstract{Comparing protein sequences underpins biology, from tracing viral outbreaks to predicting protein function. Each needs a family tree and an alignment matching residues inherited from a common ancestor. Joint Bayesian samplers estimate both by a random walk over histories, but are usually graded against other methods' answers, leading to circularity. This report, from the Holmes Lab's work on Historian and EvolMoves, presents ReconBench, a controlled test that gives samplers the true parameters and seals the truth until scoring, so failures reflect search, not parameter estimation. On 20 datasets, Historian's tree never changed in 6 and mixed poorly in all (topology effective sample size 4.8 versus BAli-Phy's 5,521), while its alignment kept the likelihood moving. Five of the six frozen trees were wrong; BAli-Phy recovered all six. Logs trace the freeze to tree moves that also resample the alignment, suggesting fixes for Historian and EvolMoves.}
 
@@ -44,9 +44,9 @@
 
 \section{Introduction}
 
-Biologists compare related protein sequences to learn how they evolved. Such comparisons trace viruses through outbreaks \citep{Grubaugh2019}, predict the functions of uncharacterised genes from their relatives \citep{Eisen1998}, detect sites where natural selection has acted \citep{Yang2007}, reconstruct ancestral proteins for laboratory study \citep{Thornton2004}, and supply the evolutionary signal that modern structure prediction draws on \citep{Jumper2021}. Each of these depends on reconstructing the sequences' history correctly.
+Biologists compare related protein sequences to learn how they evolved. Such comparisons trace viruses through outbreaks \citep{Grubaugh2019}, predict the functions of uncharacterised genes from their relatives \citep{Eisen1998}, detect sites where natural selection has acted \citep{Yang2007}, reconstruct ancestral proteins for laboratory study \citep{Thornton2004}, and supply the evolutionary signal that modern protein structure prediction draws on \citep{Jumper2021}. However, each of these applications depends on reconstructing the sequences' history correctly.
 
-That history has two parts. An alignment lines up residues that descend from the same ancestral residue, and a phylogeny is the family tree of the sequences. Most analyses align first and then treat the alignment as known. The shortcut has measurable costs. Alignment uncertainty can change downstream conclusions in comparative genomics \citep{Wong2008}. The choice of aligner matters even more: it changes inferred trees and tests for adaptive evolution more than alignment uncertainty does \citep{Blackburne2013}, and placing gaps without regard to the tree introduces systematic errors \citep{Loytynoja2008}. Joint Bayesian samplers avoid the shortcut. They estimate alignment and tree together by Markov chain Monte Carlo (MCMC): a random walk that, given enough time, visits each possible history in proportion to how probable it is given the data.
+That reconstruction has two linked estimates. An alignment lines up residues that descend from the same ancestral residue, and a phylogeny is the family tree of the sequences. Most analyses align first and then treat the alignment as known. The shortcut has measurable costs. Alignment uncertainty can change downstream conclusions in comparative genomics \citep{Wong2008}. The choice of aligner matters even more: it changes inferred trees and tests for adaptive evolution more than alignment uncertainty does \citep{Blackburne2013}, and placing gaps without regard to the tree introduces systematic errors \citep{Loytynoja2008}. Joint Bayesian samplers avoid the shortcut. They estimate alignment and tree together by Markov chain Monte Carlo (MCMC): a random walk that, given enough time, visits each possible history in proportion to how probable it is given the data.
 
 The TKF91 model described the insertion and deletion (indel) of residues as a birth--death process along a branch \citep{Thorne1991}, and TKF92 extended it to fragments of several residues \citep{Thorne1992}. Pair hidden Markov models (HMMs) built on these processes computed alignment likelihoods by dynamic programming, and evolutionary HMMs extended them to many sequences on a tree \citep{Holmes2001}. Bayesian samplers then put alignment and phylogeny in one posterior. \citet{Lunter2005} coestimated both under TKF91, \citet{Redelings2005} developed joint MCMC over alignment, tree and model parameters, implemented in BAli-Phy \citep{Suchard2006, Redelings2021}, and StatAlign provided an extendable framework \citep{Novak2008}. Historian built on progressive reconstruction of indel histories \citep{Westesson2012} and added MCMC sampling of them \citep{Holmes2017}. The Poisson Indel Process instead computed an alignment's likelihood, summed over indel histories, in time linear in its length \citep{BouchardCote2013}. Faster heuristics iterate between alignment and tree estimation instead of sampling a joint posterior \citep{Liu2009}. Joint samplers are the most principled of these approaches, and the most expensive. Whether the cost pays off turns on two questions. Do their answers match the true history? And does their random walk actually move among trees? Real data answer neither easily. This report builds a controlled test that does.
 
