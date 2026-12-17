@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}
+\usepackage{amsmath,graphicx,booktabs,tabularx,caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\thetable}{S\arabic{table}}\renewcommand{\thefigure}{S\arabic{figure}}
+\begin{document}
+\begin{center}{\Large\bfseries Supplementary Material}\\[0.5ex]
+Hidden Freezes in Joint Bayesian Phylogenetics\\[0.3ex] Krishna Bhatt\end{center}
+
+\begin{table}[h]\centering
+\caption{Per-dataset results, Experiment 2 (two-hour limit). H, Historian; B, BAli-Phy; $N$, saved samples; $U$, distinct unrooted topologies; topology ESS, effective sample size of the tree samples; RF, normalised unrooted Robinson--Foulds distance to the true tree from each summary tree and from Historian\textquoteright s first saved tree (H start). $^\dagger$Historian kept a single topology for the whole run.}
+\input{per_dataset_table.tex}
+\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Historian move acceptance, Experiment 2.}
+\begin{tabular}{lrrrr}\toprule
+Move & Decisions & Accepted & Pooled rate & Median per run \\\midrule
+Prune and regraft & 124,448 & 4,533 & 3.64\% & 1.02\% \\
+Node alignment & 76,304 & 16,740 & 21.94\% & 20.63\% \\
+Node height & 248,598 & 111,189 & 44.73\% & 38.92\% \\
+Rescale & 248,896 & 67,019 & 26.93\% & 19.89\% \\
+Branch alignment & 23,280 & 21,863 & 93.91\% & 100.00\% \\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Sampling diagnostics, Experiment 2 (medians over 20 runs per tool; not paired ratios). Historian saves a sample after every move and BAli-Phy after a sweep of moves, so per-sample statistics (transition fraction, longest run) mostly reflect how often each tool saves; the topology ESS and per-hour counts are the fair comparison.}
+\begin{tabular}{lrr}\toprule
+Diagnostic & Historian & BAli-Phy \\\midrule
+Saved samples $N$ & 32,092.5 & 11,797.5 \\
+Topology ESS & 4.8 & 5,521 \\
+Distinct unrooted topologies & 9 & 210 \\
+Transition fraction (adjacent samples with different unrooted tree) & 0.105\% & 91.70\% \\
+Longest run on one rooted topology (saved samples) & 4,040 & 3.5 \\
+Modal topology occupancy & 30.74\% & 4.56\% \\
+Likelihood autocorrelation, lag 1 / lag 100 & 0.992 / 0.596 & 0.097 / 0.0005 \\
+Likelihood ESS, recomputed (first 10\% discarded) & 21.93 & 5,611.87 \\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Experiments 1 and 3. Across all experiments, 26 pairs (52 runs) were fully scored.}
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Experiment & Result \\\midrule
+1: configured iteration budgets, four datasets & Mean SP recall 84.57\% (Historian) vs.\ 87.54\% (BAli-Phy); RF 0.355 vs.\ 0.114; BAli-Phy lower RF on 4/4, but it ran 29.45 vs.\ 3.47 hours, so iteration budgets were not equal work. \\
+3: seven-hour limit, same four datasets & Only 2 of 4 pairs fully scored; SP 96.09\% vs.\ 97.92\%; RF 0.341 vs.\ 0.227. \\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Software and settings.}
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Component & Version / setting \\\midrule
+Simulator & INDELible v1.03; LG; continuous gamma; invariant sites (0.03--4.3\%); negative-binomial indel lengths with shape 1 (geometric), max 100 \\
+Parameter fitting & ModelTest-NG v0.1.7; RPANDA; \texttt{copulas} Gaussian copula; marginals by AIC \\
+Historian & \texttt{historian-mod} v0.0.1: \texttt{reconstruct -mcmc -model lg.json -gamma 5 -shape $\alpha$ -trace} \\
+BAli-Phy & v4.1: \texttt{-A Amino-Acids -S 'lg08 +> f(lg08\_freq) +> Rates.gamma(5,alpha=$\alpha$)' -I 'rs07(rate=$r$,mean\_length=$\ell$)'} \\
+Limits & Exp.~1: iteration budgets; Exp.~2: 2 h wall clock; Exp.~3: 7 h wall clock; one chain per tool \\
+Summaries & BAli-Phy \texttt{alignment-max} posterior decoding (first 200 samples skipped); CCD1 MAP tree (TreeStat2, BEAST v2.7.8) \\
+Scoring & FastSP v1.7.1; unrooted RF over non-trivial splits \\
+Hardware & Apple M1 iMac, 16 GB, macOS 15.6; four concurrent processes \\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics{figs/figS_tc.pdf}
+\caption{\textbf{Total-column (TC) scores show the same pattern as SP recall} (main-text fig.~5). TC is the fraction of true alignment columns recovered exactly. Points above the dashed line favour BAli-Phy; filled points are runs in which Historian's tree froze. Caveat: TC is stricter than SP and is noisier on short alignments.}
+\end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\linewidth,trim=0 0 0 55,clip]{figs/evolmoves_calibration.png}
+\caption{\textbf{More tree moves raised EvolMoves's tree mixing per run far more than per hour.} Topology ESS (left; mean $\pm$ SE over 3 seeds) and topology ESS per hour (right) against the tree-move weight $C$ (15 values, 3 seeds, disjoint fixtures); dashed line, the chosen $C=36$, the smallest value within one standard error of the best mean. Relative to $C=1$, topology ESS per run rose about 209\% and per hour about 18\%. Caveat: short runs on small fixtures; the per-hour curve is noisy.}
+\end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\linewidth]{figs/evolmoves_threeway.png}
+\caption{\textbf{The 2026 harness scores three alignment sources on 24 identical biological families.} Squares: published BAli-Phy alignments (Nute et al.\ 2019); circles: BAli-Phy 4.2 rerun; triangles: EvolMoves (filled = pooled over two chains). Left, SP recall; right, precision. Caveat: 30-minute unconverged chains with different starts, indel models and decoders; this tests the harness, not EvolMoves, and the structural reference is not evolutionary truth. \textit{Alt text:} Two dot plots of recall and precision for 24 families, three marker types per family.}
+\end{figure}
+
+\clearpage
+\section*{ESS conventions}
+Recomputed ESS is $n/\hat\tau$, where $\hat\tau$ is an initial-positive, monotone paired-lag estimate of integrated autocorrelation time from FFT autocovariances (first 10\% discarded). The archived evaluator instead used $n/(2\hat\tau+1)$ with $\hat\tau = 1+2\sum_k\hat\rho_k$, truncated at the first autocorrelation below 0.1 and capped at 200 lags. Median paired likelihood-ESS ratio (BAli-Phy/Historian): 16.95 archived, 119.21 recomputed. Neither estimator measures topology mixing.
+\end{document}
