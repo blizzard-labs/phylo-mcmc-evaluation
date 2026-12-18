@@ -21,6 +21,10 @@ read_fasta, write_fasta, read_phylip_relaxed, extract = _op.read_fasta, _op.writ
 
 DATASETS = [(t, s) for t in (1, 2, 3, 4) for s in (1, 2, 3, 4, 5)]
 
+def plain_decimals(newick):
+    """INDELible rejects branch lengths in scientific notation (e.g. 4.4e-05) or without a decimal point."""
+    return re.sub(r':([0-9.eE+-]+)', lambda m: f':{float(m.group(1)):.12f}', newick)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', required=True); ap.add_argument('--out', required=True)
@@ -47,7 +51,7 @@ def main():
         # Re-simulate on the clock-like tree. Same seed rule as the overnight clock test.
         C = os.path.join(out, 'clock_data', ds); os.makedirs(C, exist_ok=True)
         if not os.path.exists(os.path.join(C, 'sequences.fasta')):
-            ctl = re.sub(r'\[TREE\]\s+treename\s+[^\n]*', '[TREE] treename ' + to_newick(clock), control)
+            ctl = re.sub(r'\[TREE\]\s+treename\s+[^\n]*', '[TREE] treename ' + plain_decimals(to_newick(clock)), control)
             ctl = ctl.replace('[TYPE] AMINOACID 1', f'[TYPE] AMINOACID 1\n\n[SETTINGS]\n  [randomseed] {9000 + 10 * t + s}', 1)
             open(os.path.join(C, 'control.txt'), 'w').write(ctl)
             subprocess.run([os.path.abspath(a.indelible)], cwd=C, check=True,

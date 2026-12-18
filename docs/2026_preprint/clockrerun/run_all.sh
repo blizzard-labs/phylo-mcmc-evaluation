@@ -7,6 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
 RUN=${RUN:-$HOME/clockrerun/run}
 TOOLS=${TOOLS:-$HOME/clockrerun/tools}
+[ -f "$TOOLS/env.sh" ] && . "$TOOLS/env.sh"   # library paths, if setup_wsl.sh ran without root
 CHAINS=${CHAINS:-4}; HOURS=${HOURS:-2}; PARALLEL=${PARALLEL:-12}
 HISTORIAN=${HISTORIAN:-$TOOLS/historian-mod/bin/historian}
 BALIPHY=${BALIPHY:-$TOOLS/bali-phy/bin/bali-phy}

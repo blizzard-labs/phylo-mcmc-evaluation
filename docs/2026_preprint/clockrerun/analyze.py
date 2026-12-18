@@ -294,7 +294,7 @@ def main():
                     f"{t['rank_biserial']:.2f} | {t['p']:.2g} | {t['p_holm']:.2g} |\n")
         f.write(f'\nTrue topology is the pooled most frequent topology: Historian {sum(hr)}/{len(hr)}, BAli-Phy {sum(br)}/{len(br)}; '
                 f'McNemar exact p = {mcn:.2g} ({b01} BAli-Phy only, {b10} Historian only).\n\n')
-        f.write(f'Datasets where Historian's default-start chain froze vs BAli-Phy recovering the true tree: {tab}; Fisher exact p = {fisher:.2g}.\n\n')
+        f.write(f'Datasets where Historian\'s default-start chain froze vs BAli-Phy recovering the true tree: {tab}; Fisher exact p = {fisher:.2g}.\n\n')
         for tool in ('historian', 'baliphy'):
             rs = [r for r in between if r['tool'] == tool]
             if rs:
