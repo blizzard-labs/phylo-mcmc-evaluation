@@ -16,9 +16,6 @@
 \newif\ifsubmission \submissionfalse
 \ifsubmission \linenumbers \linespread{1.6}\selectfont \fi
 
-% ---- Working-report placeholder for analyses still running ----
-\newcommand{\pending}[1]{\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\footnotesize\textit{Results pending.} #1}}}
-
 \journaltitle{}
 \copyrightyear{2026}
 \firstpage{1}
@@ -114,18 +111,18 @@ ReconBench turns real families from Pfam, a curated database of protein families
 \end{figure*}
 
 \begin{table*}[!t]
-\caption{Experiments in this report. Each run used one chain; all ran on the same computer, four at a time. Experiment 2 supplies the main results.\label{tab:exp}}
+\caption{Experiments in this report. Each run used one chain. Experiment 2 supplies the main results; the last three rows are follow-ups on the six datasets where Historian froze.\label{tab:exp}}
 \centering\footnotesize
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{13em}>{\raggedright\arraybackslash}p{12em}>{\raggedright\arraybackslash}X l@{}}
 \toprule
-Experiment & Datasets & Runs & Question & Status \\
+Experiment & Datasets & Runs & Question & Results \\
 \midrule
-1 & 4 & Both tools, fixed iteration budget & First comparison & Done (table S4) \\
-\textbf{2 (main)} & \textbf{20, five per protein type} & \textbf{Both tools, 2 h each} & \textbf{Does each tree search explore, and does it find the true history?} & \textbf{Done} \\
-3 & Same 4 as Experiment 1 & Both tools, 7 h each & Does more time change the result? & Done (table S4) \\
-Seeded pilot & 6 frozen & 12 Historian runs, 12 min, new seeds & Does the freeze depend on the random seed? & Done \\
-Starting tree (H4) & 6 frozen & 12 Historian runs, 2 h, true or random start & Does Historian stay wherever it starts? & Running \\
-Clock (H5) & 6 frozen, re-simulated on clock-like trees & 6 Historian runs, 2 h & Does the freeze persist without the clock mismatch? & Running \\
+1 & 4 & Both tools, fixed iteration budget & First comparison & Table S4 \\
+\textbf{2 (main)} & \textbf{20, five per protein type} & \textbf{Both tools, 2 h each} & \textbf{Does each tree search explore, and does it find the true history?} & \textbf{Figs.~\ref{fig:trace}--\ref{fig:spr}} \\
+3 & Same 4 as Experiment 1 & Both tools, 7 h each & Does more time change the result? & Table S4 \\
+Seeded pilot & 6 frozen & 12 Historian runs, 12 min, new seeds & Does the freeze depend on the random seed? & Discussion \\
+Starting tree (H4) & 6 frozen & 12 Historian runs, 2 h, true or random start & Does Historian stay wherever it starts? & Table~\ref{tab:starts} \\
+Clock (H5) & 6 frozen, re-simulated on clock-like trees & 6 Historian runs, 2 h & Does the freeze persist without the clock mismatch? & Table~\ref{tab:starts} \\
 \bottomrule
 \end{tabularx}
 \end{table*}
@@ -254,10 +251,31 @@ This difference separates the frozen runs from the rest. On all six frozen datas
 \label{fig:spr}
 \end{figure*}
 
-\subsection{Is the freeze about the starting tree or the clock?}
-Two follow-up experiments test the leading alternatives to a search failure (table~\ref{tab:exp}). In the first (H4), Historian restarts on the six frozen datasets from the true tree, made clock-like, and from random trees. If each chain stays wherever it starts, the tree moves themselves are stuck; if it leaves the true tree, Historian's own model prefers another. In the second (H5), the six datasets are re-simulated on clock-like versions of their true trees, which removes Historian's one large model mismatch. If the freeze and the tree error persist, the clock does not explain them.
+\subsection{Neither a better start nor clock-like data freed the search}
+A poor starting tree or the wrong clock assumption could also explain the freeze, so I tested both on the six frozen datasets (table~\ref{tab:starts}).
 
-\pending{Runs started 17 December 2026. For each run: topology ESS, number of tree changes, and RF distance to the true tree from the starting, final and most frequent topology.}
+The first test changed only the start (H4). From the true tree, made clock-like, five of six runs never changed topology in two hours; the sixth, T1/S5, left the true tree once and did not return. From a random tree, no run ever visited the true tree, and none changed topology more than nine times. The two starts gave different answers to the same question. Every random-start run ended with a worse log score than its true-start twin, by 27 nats on T1/S5 and by 104 to 2,621 on the rest. Converged chains would agree whatever their start, so the search had failed. A good start only hides this: the chain reports the true tree because it was given the true tree.
+
+The second test removed the clock mismatch (H5). I re-simulated each dataset on a clock-like version of its true tree and ran Historian from its usual start. Five of six runs still never changed topology, four of them on a wrong tree. The exception, T3/S2, changed topology 662 times and spent 36\% of its samples on the true tree. The clock mismatch is therefore not needed for the freeze.
+
+\begin{table*}[!t]
+\caption{On the six frozen datasets, Historian rarely moved from any starting tree, and five of six runs stayed frozen on clock-like data. One two-hour run per condition. Changes, topology changes between consecutive saved samples; RF, normalised unrooted Robinson--Foulds distance to the true tree at the first and last saved sample; score gap, how far the random-start run's median log score fell below the true-start run's (second half of each run).\label{tab:starts}}
+\centering\footnotesize
+\begin{tabular}{@{}lrcrcrrc@{}}
+\toprule
+ & \multicolumn{2}{c}{From the true tree} & \multicolumn{3}{c}{From a random tree} & \multicolumn{2}{c}{Clock-like data, usual start} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(l){7-8}
+Dataset & Changes & RF & Changes & RF & Score gap, nats & Changes & RF \\
+\midrule
+T1/S5 & 1 & 0.00 $\to$ 0.33 & 6 & 1.00 $\to$ 0.33 & 27 & 0 & 0.33 $\to$ 0.33 \\
+T2/S1 & 0 & 0.00 $\to$ 0.00 & 9 & 1.00 $\to$ 1.00 & 2,054 & 0 & 0.08 $\to$ 0.08 \\
+T2/S2 & 0 & 0.00 $\to$ 0.00 & 0 & 0.86 $\to$ 0.86 & 2,111 & 0 & 0.14 $\to$ 0.14 \\
+T2/S3 & 0 & 0.00 $\to$ 0.00 & 4 & 1.00 $\to$ 1.00 & 2,621 & 0 & 0.00 $\to$ 0.00 \\
+T3/S1 & 0 & 0.00 $\to$ 0.00 & 1 & 1.00 $\to$ 1.00 & 734 & 0 & 0.17 $\to$ 0.17 \\
+T3/S2 & 0 & 0.00 $\to$ 0.00 & 1 & 0.75 $\to$ 0.50 & 104 & 662 & 0.25 $\to$ 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \section{Discussion}
 A joint sampler's tree search can stop while the sampler still looks busy. In Historian, alignment moves kept the likelihood fluctuating, so its trace signalled slow mixing (likelihood ESS 21.9) without saying what had stopped. Topology statistics, which need no ground truth, showed that it was the tree. The sealed truth showed the cost: on the six frozen datasets, where BAli-Phy recovered the true tree every time, Historian kept a wrong tree on five.
@@ -265,9 +283,9 @@ A joint sampler's tree search can stop while the sampler still looks busy. In Hi
 The lesson reaches beyond Historian. Topology diagnostics are known to catch failures that scalar ESS misses \citep{Nylander2008, Lanfear2016, Harrington2021}, but those studies fixed the alignment. In a joint sampler the failure hides more easily, because the alignment keeps the likelihood moving. Benchmarks can miss it as well. Alignment accuracy, which structural benchmarks measure, was tied on most datasets while tree accuracy differed substantially, so structural references would have rated the samplers as close, and inferred reference trees could not have said which was right. This supports the advice of \citet{Iantorno2014} to match the benchmark to the inference task: structure tests biological realism, simulation tests correctness, and the two complement each other. For Historian, the per-proposal logs go further and point to specific fixes. For EvolMoves, the same datasets and diagnostics become routine checks.
 
 \subsection{Why the tree froze: tests for Historian}
-Table~\ref{tab:hyp} lists five hypotheses for the freeze, four about the sampler and one (H5, the clock) about the model. None has yet been tested by changing Historian.
+Table~\ref{tab:hyp} lists five hypotheses for the freeze, four about the sampler and one (H5, the clock) about the model. Follow-up runs tested H4 and H5 (table~\ref{tab:starts}); H1--H3 need changes to Historian's code and remain untested.
 
-The leading hypothesis (H1) is that the realignment, not the new topology, makes proposals fail. Historian realigns a whole clade in a single draw, from a local model and within a band around the guide alignment. Small errors then accumulate over columns, so proposals on long alignments are almost never accepted. Two observations fit: the loss grew faster than alignment length (fig.~\ref{fig:spr}b), and the reverse terms were strongly negative on the frozen datasets. The band also raises a correctness question: if the current alignment drifts outside it, the reverse move cannot be proposed. The cheap alternative, keeping the alignment, needs a gap-free local subalignment, which the frozen datasets never offered (H2). Two more features probably make matters worse. The regrafted parent keeps its old height, and its new position is chosen by fixed geometric weights rather than by likelihood (H3), which may be why even kept-alignment proposals lost a median 9.6 nats. And because every run starts from one UPGMA tree, a run that accepts no rearrangement simply reports that tree (H4).
+The leading hypothesis (H1) is that the realignment, not the new topology, makes proposals fail. Historian realigns a whole clade in a single draw, from a local model and within a band around the guide alignment. Small errors then accumulate over columns, so proposals on long alignments are almost never accepted. Two observations fit: the loss grew faster than alignment length (fig.~\ref{fig:spr}b), and the reverse terms were strongly negative on the frozen datasets. The band also raises a correctness question: if the current alignment drifts outside it, the reverse move cannot be proposed. The cheap alternative, keeping the alignment, needs a gap-free local subalignment, which the frozen datasets never offered (H2). Two more features probably make matters worse. The regrafted parent keeps its old height, and its new position is chosen by fixed geometric weights rather than by likelihood (H3), which may be why even kept-alignment proposals lost a median 9.6 nats. And because every run starts from one UPGMA tree, a run that accepts no rearrangement simply reports that tree (H4). Changing the start changed where the chain got stuck, not whether it did.
 
 \begin{table*}[!t]
 \caption{Of five hypotheses for the freeze, the leading one (H1) is that the realignment, not the new topology, makes tree proposals fail. For each: the evidence here, a direct test in Historian and how EvolMoves handles the same step.\label{tab:hyp}}
@@ -289,12 +307,12 @@ Even kept-alignment proposals lose a median 9.6 nats and are accepted 18.7\% of 
 Choose the new sibling by likelihood among several candidates; let the parent height move with the regraft &
 Multiple-try reattachment chooses among candidate positions and resamples the attaching branch length rather than inheriting it \\
 H4. Single UPGMA start &
-Frozen runs report their starting tree, wrong on 5 of 6; a 12-run reseeded pilot froze again; test running &
-Start chains from the true tree and from random trees; compare split frequencies &
+Frozen runs report their starting tree, wrong on 5 of 6; a 12-run reseeded pilot froze again &
+Done: 5 of 6 true-start runs never moved, and no random-start run reached the true tree. The start decides the answer, but a better one does not free the search &
 Hands-free mode stops on split-frequency agreement across independent chains, not on likelihood ESS; chains could also start from different trees \\
 H5. Clock constraint misspecified &
-Historian samples only clock-like trees; the simulated trees are not; test running &
-Re-run Historian on clock-like simulated trees; check whether the freezing and tree error persist &
+Historian samples only clock-like trees; the simulated trees are not &
+Done: on clock-like data 5 of 6 runs still froze, 4 on a wrong tree, so the mismatch is not needed for the freeze &
 Free branch lengths by default; a dated clock tree is optional \\
 \bottomrule
 \end{tabularx}
@@ -306,11 +324,11 @@ These findings shaped the EvolMoves redesign, which departs from Historian on fo
 \subsection{Design choices and limitations}
 Simulating the truth buys an unambiguous answer key at the price of depending on a simulator. The main result, though, rests on control, not realism. Fixing the true parameters probably raises absolute accuracy for both tools, and the small remaining model mismatches, such as discrete gamma categories (table~\ref{tab:fair}), apply to both.
 
-The one large mismatch is the clock. Historian samples only molecular-clock trees, in which every sequence is the same distance from the root, but the simulated trees are not clock-like (root-to-tip distances vary with a coefficient of variation of 0.18--0.93). Part of Historian's tree error may therefore reflect misspecification rather than poor mixing. The clock test in progress will tell the two apart (H5).
+The one large mismatch is the clock. Historian samples only molecular-clock trees, in which every sequence is the same distance from the root, but the simulated trees are not clock-like (root-to-tip distances vary with a coefficient of variation of 0.18--0.93). Removing the mismatch did not free five of the six frozen runs (table~\ref{tab:starts}), so it does not explain the freeze. It may still add to Historian's tree error on the other 14 datasets, which I did not re-simulate. Nor do the follow-ups show that Historian's model always favours the true tree. On T2/S1 the true-start run scored 194 nats better than the original frozen run, but on the other four datasets frozen on a wrong tree the two were within about 20 nats, and two runs that held the same tree on T2/S3 differed by 16.
 
 Realism sets only how hard the datasets are, and fitting to real families keeps that difficulty in a realistic range. The simulator is still simpler than real protein evolution. Sites evolve independently, and indels are not linked to structure. The indel inputs are also rough. Rates and mean lengths came from parsimony-classified gap runs, and lengths were geometric, whereas SpartaABC estimates insertions and deletions separately by approximate Bayesian computation, with heavier-tailed Zipfian lengths \citep{Loewenthal2021}. These shortcuts make the datasets less like real alignments and may shift their difficulty. They do not make the test less fair: the simulated lengths were geometric, exactly as both samplers assume. They would matter for a claim about realism, and this study makes none.
 
-The study is also small. With 20 datasets and one chain per tool, I could not assess between-chain convergence, and I report only one significance test. Runs were limited by wall-clock time on one shared computer (four processes, no CPU-time record), so per-hour comparisons depend on the hardware. Tree error comes from one summary tree per tool rather than an average over the posterior. Discarding the first 10\% of each run as burn-in would change the median per-sample topology ratio only from 40.79 to 37.18. The freeze, though, does not hinge on Historian's single default seed: a 12-run pilot with new seeds (12 minutes each) reproduced it on all six frozen datasets.
+The study is also small. With 20 datasets and one chain per tool, I could not assess between-chain convergence in the main experiment, and I report only one significance test. Runs were limited by wall-clock time on one shared computer (four processes, no CPU-time record), so per-hour comparisons depend on the hardware. Tree error comes from one summary tree per tool rather than an average over the posterior. Discarding the first 10\% of each run as burn-in would change the median per-sample topology ratio only from 40.79 to 37.18. The freeze, though, does not hinge on Historian's single default seed: a 12-run pilot with new seeds (12 minutes each) reproduced it on all six frozen datasets.
 
 Last, some simulator inputs are approximate or only partly archived. The disordered-type model and its 266 scenarios are archived, but not the real-family table it was fitted to. The fitting tables keep 3.5\% of globular families but 82--86\% of membrane and fibrous ones. The tree-shape targets are approximate, because the $\gamma$ statistic and Colless index were computed on FastTree trees, which are not clock-like. And because the simulation seeds were not fixed, the archived datasets are themselves the record of what was simulated.
 
@@ -336,7 +354,9 @@ Historian \citep{Holmes2017} was run from a lab fork, \texttt{historian-mod}. I 
 BAli-Phy v4.1 (version 3 is described by \citealp{Redelings2021}) used the RS07 indel model \citep{Redelings2007}, with every parameter fixed in the model specification.
 
 \subsection{Experiments}
-Every run used one chain on an Apple M1 iMac (16 GB) running four processes at a time. The main experiment (Experiment 2) gave each run a two-hour wall-clock limit. Two smaller experiments shared a set of four datasets: Experiment 1 gave each tool a fixed iteration budget, and Experiment 3 a seven-hour limit. Supplementary table S4 summarises both.
+Every run used one chain. Experiments 1--3 ran on an Apple M1 iMac (16 GB), four processes at a time. The main experiment (Experiment 2) gave each run a two-hour wall-clock limit. Two smaller experiments shared a set of four datasets: Experiment 1 gave each tool a fixed iteration budget, and Experiment 3 a seven-hour limit. Supplementary table S4 summarises both.
+
+Three follow-ups used the six frozen datasets and Historian's Experiment 2 settings, with fixed seeds. The seeded pilot (12 runs of 12 minutes) ran on a separate Linux machine. The starting-tree and clock tests (18 runs of two hours, four at a time) ran on an Apple M4 laptop (24 GB), so their sample counts are not comparable with Experiment 2. Historian needs a clock-like start, so each true tree kept its topology while its node heights were set from the longest path to a leaf and rescaled to the tree's mean root-to-tip distance. Random starts joined lineages uniformly at random up to the same height. For the clock test, INDELible re-simulated each dataset once on the clock-like true tree with the original substitution and indel parameters.
 
 \subsection{Exploration and accuracy metrics}
 Each run's summary tree was the conditional-clade-distribution (CCD1) maximum a posteriori tree \citep{Larget2013, Berling2025}, computed with TreeStat2 (BEAST v2.7.8). Topology ESS was computed from the series of RF distances between each saved tree and the summary tree, using the initial-positive-sequence estimator of the autocorrelation time \citep{Lanfear2016}. A run on a single topology has ESS 1. No burn-in was removed from the tree samples. Likelihood ESS conventions are in the Supplementary Material.
@@ -355,7 +375,7 @@ Supplementary tables S1--S5, figures S1--S3 and ESS conventions follow the refer
 
 \section*{Data Availability}
 \sloppy
-Code, configuration files, simulated inputs and true histories, raw MCMC traces and per-run outputs are available at \url{https://github.com/blizzard-labs/phylo-mcmc-evaluation} (branch \texttt{2025-summer-evaluation}). The instrumented Historian is at \url{https://github.com/blizzard-labs/historian-mod}. BAli-Phy random seeds are recorded in each run's \texttt{C1.run.json}. The EvolMoves issues and pull requests are at \url{https://github.com/ihh/evolmoves} (issues 38--54; pull requests 55--58 and 64).
+Code, configuration files, simulated inputs and true histories, raw MCMC traces and per-run outputs are available at \url{https://github.com/blizzard-labs/phylo-mcmc-evaluation} (branch \texttt{2025-summer-evaluation}). The instrumented Historian is at \url{https://github.com/blizzard-labs/historian-mod}. Scripts and summaries for the follow-up runs are in \texttt{docs/2026\_preprint/overnight} of the same repository; their raw traces are not archived there. BAli-Phy random seeds are recorded in each run's \texttt{C1.run.json}. The EvolMoves issues and pull requests are at \url{https://github.com/ihh/evolmoves} (issues 38--54; pull requests 55--58 and 64).
 
 \fussy
 \setlength{\bibsep}{0.6pt plus 0.3pt}
@@ -473,7 +493,7 @@ BAli-Phy & v4.1: \texttt{-A Amino-Acids -S 'lg08 +> f(lg08\_freq) +> Rates.gamma
 Limits & Exp.~1: iteration budgets; Exp.~2: 2 h wall clock; Exp.~3: 7 h wall clock; one chain per tool \\
 Summaries & BAli-Phy \texttt{alignment-max} posterior decoding (first 200 samples skipped); CCD1 MAP tree (TreeStat2, BEAST v2.7.8) \\
 Scoring & FastSP v1.7.1; unrooted RF over non-trivial splits \\
-Hardware & Apple M1 iMac, 16 GB, macOS 15.6; four concurrent processes \\\bottomrule
+Hardware & Exps.~1--3: Apple M1 iMac, 16 GB, macOS 15.6. Starting-tree and clock tests: Apple M4 laptop, 24 GB, macOS 26.5. Four concurrent processes \\\bottomrule
 \end{tabularx}\end{table}
 
 \begin{figure}[!htbp]\centering

@@ -39,11 +39,11 @@ def main():
             row['status'] = 'no samples'; rows.append(row); continue
         if 'start_rf' not in row: row['start_rf'] = round(nrf(S[0], ST), 3)
         top, cnt = Counter(S).most_common(1)[0]
-        step = max(1, len(S) // 20000)   # thin very long runs for the ESS calculation
+        step = max(1, len(S) // 20000)   # thin very long runs; thinning leaves the ESS unchanged, so it is not rescaled
         row.update(status=open(os.path.join(o, 'done')).read().split('\n')[0] if os.path.exists(os.path.join(o, 'done')) else 'running',
                    samples=len(S), distinct_topologies=len(set(S)),
                    topology_changes=sum(1 for x, y in zip(S, S[1:]) if x != y),
-                   topology_ess=round(ess([len(x ^ top) for x in S[::step]]) * step, 1),
+                   topology_ess=round(ess([len(x ^ top) for x in S[::step]]), 1),
                    final_rf=round(nrf(S[-1], ST), 3), modal_topology_rf=round(nrf(top, ST), 3),
                    modal_topology_share=round(cnt / len(S), 3),
                    share_on_true_topology=round(sum(1 for x in S if x == ST) / len(S), 3))
