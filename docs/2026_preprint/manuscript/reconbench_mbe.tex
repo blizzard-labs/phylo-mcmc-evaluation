@@ -31,7 +31,7 @@
 \authormark{Bhatt}
 \address[1]{\orgdiv{Holmes Lab, Department of Bioengineering}, \orgname{University of California, Berkeley}, \orgaddress{\state{CA}, \country{USA}}}
 
-\abstract{Comparing protein sequences underpins biology, from tracing viral outbreaks to predicting protein function. Each needs a family tree and an alignment matching residues inherited from a common ancestor. Joint Bayesian samplers estimate both by a random walk over histories, but are usually graded against other methods' answers, leading to circularity. This report, from the Holmes Lab's work on Historian and EvolMoves, presents ReconBench, a controlled test that gives samplers the true parameters and seals the truth until scoring, so failures reflect search, not parameter estimation. On 20 datasets, Historian's tree never changed in 6 and mixed poorly in all (topology effective sample size 4.8 versus BAli-Phy's 5,521), while its alignment kept the likelihood moving. Five of the six frozen trees were wrong; BAli-Phy recovered all six. Logs trace the freeze to tree moves that also resample the alignment, suggesting fixes for Historian and EvolMoves.}
+\abstract{Comparing protein sequences underpins biology, from tracing viral outbreaks to predicting protein function. Each needs a family tree and an alignment matching residues inherited from a common ancestor. Joint Bayesian samplers estimate both by a random walk over histories, but are usually graded against other methods' answers, leading to circularity. This report, from the Holmes Lab's work on Historian and EvolMoves, presents ReconBench, a controlled test that gives samplers the true parameters and seals the truth until scoring, so failures reflect search, not parameter estimation. On 20 datasets, Historian's tree never changed in 9 from its default start and mixed poorly in all (topology effective sample size 3.7 versus BAli-Phy's 5,383), while its alignment kept the likelihood moving; its independent chains never agreed. Eight of the nine frozen trees were wrong; BAli-Phy recovered six. Logs trace the freeze to tree moves that also resample the alignment, suggesting fixes for Historian and EvolMoves.}
 
 \keywords{statistical alignment, Bayesian phylogenetics, MCMC convergence, benchmarking, simulation, insertions and deletions}
 
@@ -64,7 +64,7 @@
 \draw[->, cNeu] (samp)--(score);
 \draw[->, cTruth] (sim)--(truth);
 \draw[->, cTruth, line width=0.9pt, dashed] (truth.south) -- ++(0,-0.3) -| node[pos=0.25, below, text=cTruth]{opened only for scoring} (score.south);
-\node[anchor=north east, align=right, text=cNeu] at ($(fit.south east)+(0,-0.35)$) {samplers: Historian and BAli-Phy,\\2 h each, matched models};
+\node[anchor=north east, align=right, text=cNeu] at ($(fit.south east)+(0,-0.35)$) {samplers: Historian and BAli-Phy,\\4 chains $\times$ 2 h each, matched models};
 \node[lab] at ($(pf.north west)+(0,0.55)$) {\textbf{b}\quad ReconBench: sealed, simulated answer key};
 \end{scope}
 \end{tikzpicture}
@@ -92,7 +92,7 @@ A sampler that converges slowly can return confident but wrong answers. Standard
 This report comes from the Holmes Lab's work on statistical alignment, which began with methods later adopted by ProbCons \citep{Holmes1998, Do2005}. ProbCons returns one best alignment and builds no tree. Historian \citep{Holmes2017} reconstructs the alignment, ancestral sequences and indel history on a tree, and samples them jointly by MCMC. EvolMoves (\url{https://evolbrew.org}), the lab's next-generation joint sampler, was redesigned in light of the findings reported here. Unlike Historian, it lets branch lengths vary freely instead of forcing a molecular clock, chooses where to regraft a subtree by the likelihood summed over alignments, and runs in a web browser. I ask whether Historian's tree search really explores, and what it costs when it does not, with BAli-Phy as a positive control. The contributions are:
 \begin{enumerate}\setlength{\itemsep}{1pt}
 \item \textbf{ReconBench}, a sealed-truth test (fig.~\ref{fig:pipeline}). Generic simulation studies usually choose parameters by hand and score point estimates, so a wrong answer could come from the search, from parameter estimation or from data unlike real families. ReconBench draws parameters from a model fitted to real protein families, gives the samplers those true parameters and seals the full history until scoring. Only the search is left to fail, which is exactly what this study asks about.
-\item \textbf{A hidden freeze}: Historian's tree never changed on 6 of 20 datasets, while its alignment kept the likelihood moving.
+\item \textbf{A hidden freeze}: from its default start, Historian's tree never changed on 9 of 20 datasets, while its alignment kept the likelihood moving, and its chains from different starts never agreed.
 \item \textbf{A diagnosis}: tree moves that also resample the alignment almost always fail (table~\ref{tab:hyp}).
 \item \textbf{Checks for EvolMoves} that would catch the same failure.
 \end{enumerate}
@@ -101,7 +101,7 @@ This report comes from the Holmes Lab's work on statistical alignment, which beg
 \section{Results}
 
 \subsection{The samplers had only the history to infer}
-ReconBench turns real families from Pfam, a curated database of protein families, into simulated datasets with a known history (fig.~\ref{fig:pipeline}; Materials and Methods). The samplers see only unaligned sequences; the true alignment, tree and ancestral sequences stay sealed until scoring. The main experiment (Experiment 2) has 20 datasets, five from each of four protein types in the SCOP2 structural classification (globular, membrane, fibrous and intrinsically disordered), with 6--25 sequences and 25--682 true alignment columns. Table~\ref{tab:exp} lists every experiment in this report. Table~\ref{tab:classes} summarises results by type, and supplementary table S1 gives them per dataset. The datasets' rate heterogeneity, indel rate and length, and tree balance fall within the range of the real families (fig.~\ref{fig:realism}). Both samplers got the same substitution model, the same hardware and two hours, with the simulated rate-heterogeneity and indel parameters held fixed (table~\ref{tab:fair}). Parameter estimation is therefore ruled out as a cause of error.
+ReconBench turns real families from Pfam, a curated database of protein families, into simulated datasets with a known history (fig.~\ref{fig:pipeline}; Materials and Methods). The samplers see only unaligned sequences; the true alignment, tree and ancestral sequences stay sealed until scoring. The benchmark has 20 datasets, five from each of four protein types in the SCOP2 structural classification (globular, membrane, fibrous and intrinsically disordered), with 6--25 sequences and 34--648 true alignment columns. Each was simulated on a clock-like tree, the kind of tree Historian assumes, so neither sampler's model excludes the truth. The datasets' rate heterogeneity, indel rate and length, and tree balance fall within the range of the real families (fig.~\ref{fig:realism}). Both samplers got the same substitution model, the same hardware and two hours per chain, with the simulated rate-heterogeneity and indel parameters held fixed (table~\ref{tab:fair}). Parameter estimation is therefore ruled out as a cause of error. Each tool ran four independent chains per dataset, 160 chains in all. Chain~1 started from each tool's default starting tree; Historian's chains 2--4 started from random trees, so its chains could only agree by finding the same answer. Table~\ref{tab:classes} summarises results by protein type, and supplementary table S1 gives them per dataset.
 
 \begin{figure*}[!t]
 \centering
@@ -110,180 +110,195 @@ ReconBench turns real families from Pfam, a curated database of protein families
 \label{fig:realism}
 \end{figure*}
 
-\begin{table*}[!t]
-\caption{Experiments in this report. Each run used one chain. Experiment 2 supplies the main results; the last three rows are follow-ups on the six datasets where Historian froze.\label{tab:exp}}
-\centering\footnotesize
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{13em}>{\raggedright\arraybackslash}p{12em}>{\raggedright\arraybackslash}X l@{}}
-\toprule
-Experiment & Datasets & Runs & Question & Results \\
-\midrule
-1 & 4 & Both tools, fixed iteration budget & First comparison & Table S4 \\
-\textbf{2 (main)} & \textbf{20, five per protein type} & \textbf{Both tools, 2 h each} & \textbf{Does each tree search explore, and does it find the true history?} & \textbf{Figs.~\ref{fig:trace}--\ref{fig:spr}} \\
-3 & Same 4 as Experiment 1 & Both tools, 7 h each & Does more time change the result? & Table S4 \\
-Seeded pilot & 6 frozen & 12 Historian runs, 12 min, new seeds & Does the freeze depend on the random seed? & Discussion \\
-Starting tree (H4) & 6 frozen & 12 Historian runs, 2 h, true or random start & Does Historian stay wherever it starts? & Table~\ref{tab:starts} \\
-Clock-like data & 6 frozen, re-simulated on clock-like trees & 6 Historian runs, 2 h & Does Historian also freeze on clock-like data? & Table~\ref{tab:starts} \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
 \begin{table}[!t]
-\caption{Both samplers ran the same substitution model with rate and indel parameters fixed from the simulation, one chain each, on the same hardware; only tool defaults differ.\label{tab:fair}}
+\caption{Both samplers ran the same substitution model with rate and indel parameters fixed from the simulation, four chains each, on the same hardware; only tool defaults differ.\label{tab:fair}}
 \centering\footnotesize
 \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
 Matched for both & Not matched (tool defaults) \\
 \midrule
-LG08 matrix and frequencies; gamma shape fixed at the simulated value, five discrete categories (the simulation used a continuous gamma); indel rate and mean length fixed at the average of the simulated insertion and deletion values (both tools take one rate); no invariant-site class for either (simulated proportion 0.03--4.3\%); geometric indel lengths, as simulated; one chain; same hardware and wall-clock limit &
-Historian's molecular-clock (ultrametric) tree, whereas the simulated trees are not ultrametric and BAli-Phy's trees need no clock; BAli-Phy's uniform tree prior and per-branch indel-rate variation; how often each tool saves a sample and the work done between saves; trace logging added to Historian (\texttt{historian-mod}), which may slow it slightly \\
+LG08 matrix and frequencies; gamma shape fixed at the simulated value, five discrete categories (the simulation used a continuous gamma); indel rate and mean length fixed at the average of the simulated insertion and deletion values (both tools take one rate); no invariant-site class for either (simulated proportion 0.03--4.3\%); geometric indel lengths, as simulated; four chains of two hours each, run side by side on the same computer &
+Tree model: Historian samples clock-like (ultrametric) trees, as simulated, and BAli-Phy unrooted trees with a uniform topology prior; BAli-Phy's per-branch indel-rate variation; starting trees (chain~1, each tool's default); how often each tool saves a sample and the work done between saves; trace logging added to Historian (\texttt{historian-mod}), which may slow it slightly \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[!t]
-\caption{In every protein type, Historian's tree samples mixed far less than BAli-Phy's and ended farther from the true tree. Rows group the 20 datasets by SCOP2 protein type (five each). Frozen runs, Historian runs that never changed topology; ESS, median topology effective sample size in two hours; RF, mean normalised unrooted Robinson--Foulds distance to the true tree (lower is better); SP, mean sum-of-pairs recall.\label{tab:classes}}
-\centering\footnotesize\setlength{\tabcolsep}{1.8pt}
-\begin{tabular}{@{}lcccccc@{}}
+\caption{In every protein type, Historian's chains disagreed with one another and its tree samples mixed far less than BAli-Phy's. Rows group the 20 datasets by SCOP2 protein type (five each). Frozen, datasets on which Historian's default-start chain never changed topology; ESS, median topology effective sample size of the default-start chain in two hours; ASDSF, median average standard deviation of split frequencies across the four chains (below 0.01 is a common sign of agreement); RF, mean normalised unrooted Robinson--Foulds distance from the default-start chain's most frequent tree to the true tree (lower is better); SP, mean sum-of-pairs recall of the default-start chain.\label{tab:classes}}
+\centering\footnotesize\setlength{\tabcolsep}{1.6pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
- & & True & Frozen & Topology & RF & SP, \% \\
-Type & Seqs & columns & runs & ESS, H/B & H/B & H/B \\
+ & & True & & Topology & ASDSF & RF & SP, \% \\
+Type & Seqs & columns & Frozen & ESS, H/B & H/B & H/B & H/B \\
 \midrule
-Globular & 6--24 & 81--425 & 1 & 4.3/5,814 & 0.28/0.20 & 84.4/94.0 \\
-Membrane & 10--25 & 92--682 & 3 & 1.0/1,691 & 0.26/0.09 & 98.8/99.1 \\
-Fibrous & 7--14 & 79--216 & 2 & 3.1/10,178 & 0.23/0.11 & 96.2/97.1 \\
-Disordered & 15--25 & 25--133 & 0 & 7.5/6,879 & 0.29/0.17 & 93.7/97.8 \\
+Globular & 6--24 & 39--252 & 3 & 1.0/6,666 & 0.38/0.003 & 0.27/0.23 & 95.4/94.6 \\
+Membrane & 10--25 & 100--648 & 3 & 1.0/1,475 & 0.42/0.002 & 0.17/0.10 & 98.4/98.2 \\
+Fibrous & 7--14 & 79--230 & 3 & 1.0/11,901 & 0.33/0.001 & 0.25/0.07 & 94.5/95.2 \\
+Disordered & 15--25 & 34--143 & 0 & 5.3/2,095 & 0.16/0.004 & 0.41/0.32 & 93.5/93.7 \\
 \midrule
-All & 6--25 & 25--682 & 6 & 4.8/5,521 & 0.27/0.14 & 93.2/97.0 \\
+All & 6--25 & 34--648 & 9 & 3.7/5,383 & 0.30/0.002 & 0.27/0.18 & 95.4/95.4 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \par\vspace{2pt}{\raggedright\scriptsize H, Historian; B, BAli-Phy. Per-dataset values are in supplementary table S1.\par}
 \end{table}
 
-\subsection{The alignment kept moving while the tree stood still}
-On a frozen run, the likelihood trace looked healthy while the tree never changed. Dataset T2/S2 shows how (fig.~\ref{fig:trace}). Its log-likelihood fluctuated throughout (fig.~\ref{fig:trace}a) because its alignment kept changing, as it did in every run: consecutive saved samples carried different alignments in a median 27\% of cases (20--34\% per run), frozen runs included. The tree did not move. Historian held one topology for all 14,194 saved samples (fig.~\ref{fig:trace}b), and that topology was wrong. Its normalised Robinson--Foulds (RF) distance from the true tree, the share of splits found in only one of the two trees, was 0.29 (0 means identical). Meanwhile BAli-Phy moved among six topologies and held the true one in 37\% of its samples. Prune-and-regraft moves cut off part of the tree and reattach it elsewhere. Over all runs, Historian accepted only 3.64\% of them (median 1.02\% per run; fig.~\ref{fig:trace}c).
-
-The likelihood did warn that something was slow: its ESS had a median of 21.9 for Historian and 5,612 for BAli-Phy (table~\ref{tab:diag}). But it could not say what had stopped. Only the tree samples showed that the alignment mixed and the tree did not.
+\subsection{Historian's independent chains never agreed}
+Independent chains that sample the same posterior should end up agreeing on which splits are likely, whatever their starting trees. BAli-Phy's did, and Historian's did not (table~\ref{tab:converge}). On every dataset BAli-Phy's four chains agreed closely on split frequencies (ASDSF at most 0.004; below 0.01 on 20 of 20), and their log-likelihoods passed the rank-normalised split-$\hat R$ check of \citet{Vehtari2021} ($\hat R<1.01$) on 19 of 20. Historian's chains passed neither check on any dataset: their median ASDSF was 0.30, the lowest 0.027, and $\hat R$ never fell below 1.11. Its four chains never held the same most frequent tree on any dataset; BAli-Phy's did on 11. These comparisons need no ground truth.
 
 \begin{table}[!t]
-\caption{Likelihood checks flag slow mixing, tree checks show that the tree is what stopped, and only known truth shows the cost. Medians over 20 runs per tool unless marked.\label{tab:diag}}
+\caption{Four independent chains per dataset: BAli-Phy's agreed on every dataset, Historian's on none. Counts are datasets out of 20, except where marked.\label{tab:converge}}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+Check (four chains, first 10\% discarded) & Historian & BAli-Phy \\
+\midrule
+ASDSF $<0.01$ & 0 & 20 \\
+ASDSF $<0.05$ & 1 & 20 \\
+Log-likelihood $\hat R<1.01$ & 0 & 19 \\
+All chains share their most frequent tree & 0 & 11 \\
+Chains that never changed tree (of 80) & 12 & 0 \\
+Chains with topology ESS $\geq 200$ (of 80) & 3 & 75 \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}{\raggedright\scriptsize ASDSF, average standard deviation of split frequencies over splits with frequency $\geq 0.1$ in some chain; $\hat R$, rank-normalised split-$\hat R$.\par}
+\end{table}
+
+\subsection{From its default start, Historian's tree never changed on nine datasets}
+The default-start chains repeat the usual way of running each tool. Historian's tree search mixed poorly on all 20 datasets and froze on nine (fig.~\ref{fig:key}a): T1/S2, T1/S4, T1/S5, T2/S1--S3 and T3/S1--S3. A topology ESS of 200 is a common minimum for summarising a posterior over trees. BAli-Phy's default-start chain passed it on 19 of 20 datasets (median 5,383). The exception, T2/S3, had ESS 1 for the opposite reason: BAli-Phy settled on the true tree and stayed there. No Historian default-start chain came close: the median was 3.7 and the best reached 144. Per hour, the medians were 1.8 and 2,691. The nine frozen chains never left their first topology across 445,951 saved samples. Counts of distinct unrooted topologies tell the same story. BAli-Phy visited more per hour on all 20 datasets (median ratio 16.0) and more per saved sample on all 20 (median 78.1). The per-sample ratio overstates the gap, though. Historian saves a sample after every move and BAli-Phy after a sweep of moves, so only about one in seven of Historian's saved samples follows a tree proposal.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig4_key.pdf}
+\caption{\textbf{Historian's tree search mixed poorly everywhere, and where it froze it kept its starting tree while BAli-Phy found the true one.} Rows are datasets; shaded rows are the 9 datasets on which Historian's default-start chain kept one topology throughout. (a) Topology effective sample size (ESS) of each default-start two-hour chain (log scale), roughly how many independent trees the samples are worth; a chain that never changes topology has ESS 1. Dashed line, 200. (b) Normalised unrooted Robinson--Foulds (RF) distance to the true tree (0, identical; 1, no groupings shared) for each chain's most frequent tree and for Historian's first saved tree (open circles); on frozen rows the two coincide.}
+\label{fig:key}
+\end{figure*}
+
+\subsection{The alignment kept moving while the tree stood still}
+On a frozen chain, the likelihood trace looked healthy while the tree never changed. Dataset T2/S2 shows how (fig.~\ref{fig:trace}). Its log-likelihood fluctuated throughout (fig.~\ref{fig:trace}a) because its alignment kept changing, as it did in every chain: consecutive saved samples carried different alignments in a median 5.9\% of cases (0.7--13.9\% per chain), frozen chains included. The tree did not move. Historian held one topology for all 19,148 saved samples (fig.~\ref{fig:trace}b), and that topology was wrong. Its normalised RF distance from the true tree, the share of splits found in only one of the two trees, was 0.14 (0 means identical). Meanwhile BAli-Phy moved among six topologies and held the true one in 98\% of its samples. Prune-and-regraft moves cut off part of the tree and reattach it elsewhere. Over Historian's 80 chains, 5.15\% of them were accepted (median 1.06\% per chain; fig.~\ref{fig:trace}c).
+
+The likelihood did warn that something was slow: its ESS in the default-start chain had a median of 77.5 for Historian and 6,090 for BAli-Phy (table~\ref{tab:diag}). But it could not say what had stopped. Only the tree samples showed that the alignment mixed and the tree did not.
+
+\begin{table}[!t]
+\caption{Likelihood checks flag slow mixing, tree checks show that the tree is what stopped, and only known truth shows the cost. Medians over the 20 default-start chains per tool unless marked.\label{tab:diag}}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrr>{\raggedright\arraybackslash}p{5.2em}@{}}
 \toprule
 Check & Historian & BAli-Phy & Shows \\
 \midrule
 \multicolumn{4}{@{}l}{\textit{Likelihood trace (no truth needed)}} \\
-Lag-100 autocorrelation & 0.60 & 0.0005 & slowness$^b$ \\
-Likelihood ESS & 21.9 & 5,612 & slowness$^b$ \\
+Lag-100 autocorrelation & 0.57 & $-$0.001 & slowness$^b$ \\
+Likelihood ESS & 77.5 & 6,090 & slowness$^b$ \\
 \multicolumn{4}{@{}l}{\textit{Tree samples (no truth needed)}} \\
-Topology ESS & 4.8 & 5,521 & frozen tree \\
-Runs with ESS $\geq$ 200$^a$ & 0/20 & 20/20 & frozen tree \\
-Distinct topologies & 9 & 210 & frozen tree \\
+Topology ESS & 3.7 & 5,383 & frozen tree \\
+Chains with ESS $\geq$ 200$^a$ & 0/20 & 19/20 & frozen tree \\
+Distinct topologies & 3 & 121.5 & frozen tree \\
+ASDSF across four chains & 0.30 & 0.002 & no agreement \\
 \multicolumn{4}{@{}l}{\textit{Against the true history}} \\
-Mean RF to true tree$^a$ & 0.267 & 0.141 & the cost \\
-Exact true tree$^a$ & 1/20 & 6/20 & the cost \\
-Mean SP F1$^a$ & 94.25\% & 97.34\% & no \\
+Mean RF to true tree$^a$ & 0.275 & 0.180 & the cost \\
+Exact true tree$^a$ & 1/20 & 7/20 & the cost \\
+Mean SP F1$^a$ & 95.44\% & 95.74\% & no \\
 \bottomrule
 \end{tabularx}
-\par\vspace{2pt}{\raggedright\scriptsize $^a$Mean or count over 20 datasets. $^b$Signals slow mixing but not which part of the state is stuck. ESS, effective sample size; topologies counted over a whole two-hour run.\par}
+\par\vspace{2pt}{\raggedright\scriptsize $^a$Mean or count over 20 datasets. $^b$Signals slow mixing but not which part of the state is stuck. ESS, effective sample size; topologies counted over a whole two-hour chain.\par}
 \end{table}
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figs/fig3_trace.pdf}
-\caption{\textbf{Historian's likelihood kept moving while its tree never changed} (dataset T2/S2). (a) Historian's log-likelihood over the two-hour run fluctuates without trend, as in a healthy chain. (b) The unrooted topology each tool held in the first 15 minutes (one row per topology). Historian kept one incorrect topology for all 14,194 saved samples; BAli-Phy moved among six, including the true one (green label). (c) Historian's acceptance rate by move type, pooled over all 20 runs. Caveat: (a) and (b) show one dataset.}
+\caption{\textbf{Historian's likelihood kept moving while its tree never changed} (dataset T2/S2, default-start chains). (a) Historian's log-likelihood over the two-hour chain fluctuates without trend, as in a healthy chain. (b) The unrooted topology each tool held in the first 15 minutes (one row per topology). Historian kept one incorrect topology for all 19,148 saved samples; BAli-Phy moved among six, mostly on the true one (green label). (c) Historian's acceptance rate by move type, pooled over all 80 chains. Caveat: (a) and (b) show one dataset.}
 \label{fig:trace}
 \end{figure*}
 
-\subsection{Historian's tree search mixed poorly on every dataset and froze on six}
-Historian's tree search mixed poorly on all 20 datasets and froze on six (fig.~\ref{fig:key}a). A topology ESS of 200 is a common minimum for summarising a posterior over trees. Every BAli-Phy run passed it (median 5,521). No Historian run came close: the median was 4.8 and the best run reached 101. Per hour, the medians were 2.4 and 2,760. The six frozen runs (T1/S5, T2/S1--S3, T3/S1--S2) never left their first topology, across 224,081 saved samples and 32,005 rejected rearrangement proposals. Counts of distinct unrooted topologies tell the same story. BAli-Phy visited more per hour on 19 of 20 datasets (median ratio 12.07) and more per saved sample on all 20 (median 40.79). The per-sample ratio overstates the gap, though. Historian saves a sample after every move and BAli-Phy after a sweep of moves, so only about one in seven of Historian's saved samples follows a tree proposal.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figs/fig4_key.pdf}
-\caption{\textbf{Historian's tree search mixed poorly everywhere, and where it froze it kept its starting tree while BAli-Phy found the true one.} Rows are datasets; shaded rows are the 6 runs in which Historian kept one topology throughout. (a) Topology effective sample size (ESS) of each two-hour run (log scale), roughly how many independent trees the samples are worth; a run that never changes topology has ESS 1. Dashed line, 200. (b) Normalised unrooted Robinson--Foulds (RF) distance to the true tree (0, identical; 1, no groupings shared) for each tool's summary tree and for Historian's first saved tree (open circles); on frozen rows the two coincide.}
-\label{fig:key}
-\end{figure*}
-
-\subsection{Frozen runs kept a wrong starting tree where BAli-Phy found the true one}
+\subsection{Frozen chains kept a wrong starting tree where BAli-Phy found the true one}
 \begin{table}[!t]
-\caption{Historian froze on the datasets with fewer sequences and longer alignments, where BAli-Phy always recovered the true tree. Columns compare the 6 datasets on which Historian never changed topology with the other 14; medians unless marked ($^a$mean).\label{tab:frozen}}
+\caption{Historian froze on the datasets with fewer sequences and longer alignments, where BAli-Phy usually recovered the true tree. Columns compare the 9 datasets on which Historian's default-start chain never changed topology with the other 11; default-start chains; medians unless marked ($^a$mean).\label{tab:frozen}}
 \centering\footnotesize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lrr@{}}
 \toprule
-& Historian frozen & Other runs \\
-& ($n=6$) & ($n=14$) \\
+& Historian frozen & Other datasets \\
+& ($n=9$) & ($n=11$) \\
 \midrule
-Sequences & 9.5 & 16.5 \\
-True alignment columns & 338.5 & 112.5 \\
-Topology ESS, H / B & 1.0 / 3,996 & 7.2 / 5,521 \\
-RF of Historian's starting tree$^a$ & 0.198 & 0.430 \\
-True tree recovered, BAli-Phy & 6/6 & 0/14 \\
-True tree recovered, Historian & 1/6 & 0/14 \\
-RF of summary tree, H / B$^a$ & 0.198 / 0.000 & 0.297 / 0.202 \\
-SP recall, Historian / BAli-Phy & 98.3 / 98.6\% & 98.8 / 99.0\% \\
+Sequences & 10 & 20 \\
+True alignment columns & 247 & 105 \\
+Topology ESS, H / B & 1.0 / 5,360 & 5.6 / 5,506 \\
+RF of Historian's starting tree$^a$ & 0.187 & 0.375 \\
+True tree recovered, BAli-Phy & 6/9 & 1/11 \\
+True tree recovered, Historian & 1/9 & 0/11 \\
+RF of most frequent tree, H / B$^a$ & 0.187 / 0.081 & 0.346 / 0.260 \\
+SP recall, Historian / BAli-Phy$^a$ & 94.7 / 95.0\% & 96.1 / 95.8\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-The sealed truth shows what the freeze cost. The 6 frozen datasets were exactly the 6 on which BAli-Phy's summary tree matched the true unrooted topology (fig.~\ref{fig:key}b; Fisher's exact test, $p=2.6\times10^{-5}$). On these datasets, then, the data held the signal. Historian never reached it. Its frozen tree was its starting tree, built by UPGMA (a simple distance-based clustering method) from a progressive alignment, and it was wrong on 5 of the 6.
+The sealed truth shows what the freeze cost. BAli-Phy's most frequent tree matched the true unrooted topology on 6 of the 9 frozen datasets but on only 1 of the other 11 (fig.~\ref{fig:key}b; Fisher's exact test, $p=0.017$). On these datasets, then, the data held the signal. Historian rarely reached it. Its frozen tree was its starting tree, built by UPGMA (a simple distance-based clustering method) from a progressive alignment, and it was wrong on 8 of the 9.
 
-That start was a good guess. Its mean distance from the truth was 0.36 over all datasets, against 0.98 for BAli-Phy's first sampled tree. The tools differed in what came next. Historian's summary tree improved on its start in 10 runs and matched it in the other 10, including the 6 frozen runs; its final mean error was 0.267. BAli-Phy started far away and ended at 0.141, lower than Historian on 13 datasets, tied on 4 and higher on 3. The frozen datasets were also easier (table~\ref{tab:frozen}): they had fewer sequences, longer alignments and a starting tree already closer to the truth. On the other 14, neither tool recovered the exact tree, and BAli-Phy's was closer on 8. So freezing did not make Historian's tree worse than its start. It stopped the search from correcting that start on exactly the datasets where the data pointed clearly to the true tree.
+That start was a good guess. Its mean distance from the truth was 0.29 over all datasets, against 0.99 for BAli-Phy's first sampled tree. The tools differed in what came next. Historian's most frequent tree improved on its start on 7 datasets, matched it on 11, including the 9 frozen ones, and was worse on 2; its final mean error was 0.275. BAli-Phy started far away and ended at 0.180, closer to the truth than Historian on 11 datasets, tied on 7 and farther on 2 (paired Wilcoxon signed-rank test, $p=0.003$). The frozen datasets were also easier (table~\ref{tab:frozen}): they had fewer sequences, longer alignments and a starting tree already closer to the truth. So freezing did not make Historian's tree worse than its start. It stopped the search from correcting that start on exactly the datasets where the data pointed most clearly to the true tree.
 
-\subsection{Alignment accuracy was mostly tied; the tools differed in tree search}
-Alignment accuracy, by contrast, was tied on most datasets (fig.~\ref{fig:align}). I scored alignments by sum-of-pairs (SP) recall, the fraction of truly aligned residue pairs recovered; precision, the fraction of predicted pairs that are correct; and their harmonic mean, F1. The median paired difference between the tools was 0.02 percentage points in recall and 0.05 in F1. Means favoured BAli-Phy (F1 97.34\% vs.\ 94.25\%; recall 96.97\% vs.\ 93.25\%; total-column score 90.22\% vs.\ 86.28\%) because Historian's alignment collapsed on two datasets. On T1/S4 it recovered 26\% of true pairs, with 66\% of its pairs correct (BAli-Phy, 73\% and 88\%). On T4/S4 it recovered 74\% (BAli-Phy, 95\%). BAli-Phy's precision was never more than 0.14 points below Historian's, so its advantage is not over-alignment. Two smaller experiments, with fixed iteration budgets (Experiment 1) and a seven-hour limit (Experiment 3), pointed the same way (Materials and Methods; supplementary table S4). The samplers differed mainly in their trees.
+\subsection{Random starts showed the chains were stuck, not converged}
+Historian's chains 2--4 started from random trees (mean RF 0.95 from the truth). They moved more than the default-start chains, with a median of 34 to 82 topology changes per chain against 6, and only 3 of the 60 never changed tree. But they did not get far. Their most frequent trees averaged RF 0.62, more than twice the default-start chains' 0.27, and only 6 of the 60 ever visited the true tree. So the default start did not merely speed Historian up; it decided where the chain ended. This is why its chains never agreed (table~\ref{tab:converge}): each stayed near its own start. BAli-Phy's chains, which also started from essentially random trees, converged to the same split frequencies on every dataset. Pooling Historian's four chains therefore gives a worse posterior than its default-start chain alone (mean RF over the pooled samples 0.55 vs.\ 0.27; supplementary table S2), and tree comparisons in this report use the default-start chains unless stated.
+
+\subsection{Alignment accuracy was tied from the default start; the tools differed in tree search}
+Alignment accuracy, by contrast, was tied (fig.~\ref{fig:align}). I scored alignments by sum-of-pairs (SP) recall, the fraction of truly aligned residue pairs recovered; precision, the fraction of predicted pairs that are correct; their harmonic mean, F1; and the total-column (TC) score, the fraction of true columns recovered exactly, each averaged over 200 alignments sampled by the chain. In the default-start chains, BAli-Phy had the higher F1 on 10 datasets and Historian on the other 10 (mean 95.74\% vs.\ 95.44\%; Wilcoxon $p=0.65$). Recall (95.44\% vs.\ 95.43\%; $p=0.35$) and TC (82.3\% vs.\ 81.1\%; $p=0.48$) were also tied. Only precision favoured BAli-Phy, by a small margin (96.05\% vs.\ 95.47\%; $p=0.019$, not corrected for multiple tests). Over all four chains BAli-Phy's alignments were better on most datasets (table~\ref{tab:tests}), but mainly because Historian's random-start chains aligned the sequences on wrong trees. The samplers differed mainly in their trees.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figs/fig5_alignment.pdf}
-\caption{\textbf{Alignment accuracy was tied except on two datasets, where Historian\textquoteright s alignment collapsed.} Each point is one dataset: sum-of-pairs (SP) recall, the fraction of truly aligned residue pairs recovered, for Historian (horizontal) and BAli-Phy (vertical). Points above the dashed identity line favour BAli-Phy; filled points, runs in which Historian's tree froze. Total-column scores agree (supplementary fig.~S1).}
+\caption{\textbf{Alignment accuracy was tied from the default start.} Each point is one dataset: sum-of-pairs (SP) recall, the fraction of truly aligned residue pairs recovered, averaged over 200 sampled alignments of each tool's default-start chain, for Historian (horizontal) and BAli-Phy (vertical). Points above the dashed identity line favour BAli-Phy; filled points, datasets on which Historian's tree froze. Total-column scores agree (supplementary fig.~S1).}
 \label{fig:align}
 \end{figure}
 
-\subsection{Tree moves failed when they also had to resample the alignment}
-The tree froze because tree moves that also had to resample the alignment were almost never accepted. Historian logs each proposal's log-likelihood change and log proposal ratio $\log(Q_\mathrm{rev}/Q_\mathrm{fwd})$, which sum to its log acceptance ratio, so I could examine all 124,448 prune-and-regraft decisions in Experiment 2. The move takes one of two paths (Materials and Methods). If the sequences around the pruning and regrafting points contain no gaps, it keeps the alignment and changes only the tree. Otherwise it realigns the moved clade (the subtree being moved) against its new sibling and resamples the alignment on the new parent branch. They fared very differently (fig.~\ref{fig:spr}a). Proposals that kept the alignment (19,244, or 15.5\%) were accepted 18.7\% of the time, with a median log-likelihood change of $-9.6$ nats (natural-log units). Proposals that resampled it (105,204) were accepted 0.89\% of the time. Their median change was $-275$ nats and their median log acceptance ratio $-297$; only 2.6\% exceeded $-5$. So the minority that kept the alignment supplied 3,596 of the 4,533 accepted rearrangements (79\%).
+\subsection{Significance across all 20 datasets}
+Table~\ref{tab:tests} tests each comparison across the 20 datasets with a paired, two-sided Wilcoxon signed-rank test, using the median over each tool's four chains. All 14 tests favoured BAli-Phy after Holm correction for multiple testing. Effect sizes were large for every mixing and convergence measure: BAli-Phy was better on 19 or 20 datasets, a matched-pairs rank-biserial correlation of 0.99--1.00, and its topology ESS was about 800 times Historian's (Hodges--Lehmann estimate of the difference in $\log_{10}$ ESS, 2.91). The tree-accuracy effects were moderate, and the alignment effects small but consistent. Recovery of the exact true tree, as the most frequent tree of the pooled chains, did not differ significantly (BAli-Phy 7 of 20, Historian 3; McNemar's exact test, $p=0.22$).
 
-This difference separates the frozen runs from the rest. On all six frozen datasets and three others, every local subalignment contained gaps, so the cheap path never arose. These nine runs accepted 0 to 13 rearrangements each. The expensive path also worsened with alignment length (Spearman's $\rho=-0.88$ between true columns and median log-likelihood change; fig.~\ref{fig:spr}b), reaching $-3{,}349$ nats on T2/S3. A longer alignment has more columns to get wrong, but the loss grew faster than length: per column it was a median 4.0 nats on the frozen datasets and 1.6 on the others ($\rho=-0.55$ with length). Nor did the proposal ratio help. On five of the six frozen datasets it was strongly negative (median $-159$ to $-1{,}333$ nats), so the proposal term counted against these moves even before the likelihood did. With the cheap path closed and the expensive one almost always rejected, the frozen runs never left their UPGMA starting tree.
+\begin{table*}[!t]
+\caption{Paired comparisons across the 20 datasets: BAli-Phy minus Historian. Each dataset contributes the median over each tool's four chains (or the between-chain statistic, or the pooled chains, as named). Wins, datasets on which each tool was better (ties omitted); HL, Hodges--Lehmann estimate of the median paired difference with bootstrap 95\% interval; $r$, matched-pairs rank-biserial correlation (sign follows the difference); $p$, two-sided Wilcoxon signed-rank test, Holm-adjusted over the 14 tests.\label{tab:tests}}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrlrr@{}}
+\toprule
+Measure & Median H & Median B & Wins B/H & HL (B$-$H) & 95\% CI & $r$ & $p_\mathrm{Holm}$ \\
+\midrule
+Topology ESS ($\log_{10}$) & 0.60 & 3.72 & 19/1 & 2.91 & [2.67, 3.16] & 0.99 & $3.4\times10^{-5}$ \\
+Topology ESS per hour ($\log_{10}$) & 0.30 & 3.42 & 19/1 & 2.91 & [2.68, 3.16] & 0.99 & $3.4\times10^{-5}$ \\
+Log-likelihood ESS ($\log_{10}$) & 0.94 & 3.78 & 20/0 & 2.21 & [1.93, 2.54] & 1.00 & $2.7\times10^{-5}$ \\
+Distinct topologies per hour ($\log_{10}$) & 1.00 & 1.72 & 20/0 & 0.84 & [0.62, 1.12] & 1.00 & $2.7\times10^{-5}$ \\
+ASDSF between chains & 0.297 & 0.002 & 20/0 & $-0.283$ & [$-0.357$, $-0.206$] & $-1.00$ & $2.7\times10^{-5}$ \\
+$\hat R$, log-likelihood$^a$ & 2.52 & 1.00 & 20/0 & $-1.46$ & [$-1.77$, $-1.15$] & $-1.00$ & $2.7\times10^{-5}$ \\
+$\hat R$, topology$^a$ & 3.03 & 1.00 & 20/0 & $-2.85$ & [$-4.94$, $-1.38$] & $-1.00$ & $2.7\times10^{-5}$ \\
+RF of most frequent tree, pooled chains & 0.268 & 0.143 & 12/2 & $-0.091$ & [$-0.182$, $-0.018$] & $-0.67$ & 0.038 \\
+Posterior-mean RF, pooled chains & 0.607 & 0.207 & 16/4 & $-0.347$ & [$-0.471$, $-0.172$] & $-0.90$ & $5.7\times10^{-4}$ \\
+RF of most frequent tree, default-start chain & 0.250 & 0.160 & 11/2 & $-0.082$ & [$-0.150$, $-0.033$] & $-0.93$ & 0.012 \\
+SP recall & 0.973 & 0.977 & 14/6 & 0.010 & [0.001, 0.022] & 0.59 & 0.038 \\
+SP precision & 0.978 & 0.983 & 16/4 & 0.009 & [0.003, 0.017] & 0.88 & $8.4\times10^{-4}$ \\
+SP F1 & 0.976 & 0.980 & 15/5 & 0.011 & [0.003, 0.020] & 0.71 & 0.012 \\
+Total-column score & 0.796 & 0.885 & 17/3 & 0.112 & [0.056, 0.168] & 0.90 & $5.7\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\raggedright\scriptsize $^a\hat R$ is infinite when chains sit on different fixed trees; values above 10 were set to 10 for the test. Alignment rows pool all four chains, including Historian's random-start chains; from the default start alone, alignment accuracy was tied (fig.~\ref{fig:align}).\par}
+\end{table*}
+
+\subsection{Tree moves failed when they also had to resample the alignment}
+The tree froze because tree moves that also had to resample the alignment were almost never accepted. Historian logs each proposal's log-likelihood change and log proposal ratio $\log(Q_\mathrm{rev}/Q_\mathrm{fwd})$, which sum to its log acceptance ratio, so I could examine all 632,632 prune-and-regraft decisions in the 80 Historian chains. The move takes one of two paths (Materials and Methods). If the sequences around the pruning and regrafting points contain no gaps, it keeps the alignment and changes only the tree. Otherwise it realigns the moved clade (the subtree being moved) against its new sibling and resamples the alignment on the new parent branch. They fared very differently (fig.~\ref{fig:spr}a). Only 54,725 proposals (8.7\%) kept the alignment; their median log-likelihood change was $-2.6$ and 38.5\% were accepted. The other 577,907 resampled it; their median change was $-242$, their median log acceptance ratio $-280$, only 4.2\% came within 5 log units of acceptance, and 2.0\% were accepted. Kept-alignment proposals thus supplied 65\% of all accepted tree moves (21,047 of 32,573) while making up under a tenth of the proposals.
+
+The cheap path was almost absent where the tree froze. In the default-start chains, eight of the nine frozen datasets produced no kept-alignment proposal at all, and the ninth (T3/S3) produced 18; their chains accepted at most one prune-and-regraft move each. The loss from resampling grew with alignment length: across datasets, the median log-likelihood change of resampled proposals in the default-start chain became more negative as the true alignment grew longer (Spearman $\rho=-0.96$), reaching $-3{,}467$ on T2/S3 (fig.~\ref{fig:spr}b), and per alignment column it was about twice as large on the frozen datasets (4.0 versus 2.1). The log proposal ratio, which would include any penalty for an unlikely reverse move, was strongly negative on three frozen datasets (T2/S1, $-500$; T2/S2, $-1{,}056$; T3/S1, $-57$) and near zero on the other six, so on most frozen datasets the loss came from the likelihood of the proposed state itself.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figs/fig6_spr.pdf}
-\caption{\textbf{Historian's tree moves fail when they must also resample the alignment.} (a) Log-likelihood change of every prune-and-regraft proposal in Experiment 2, split by whether the move kept the current alignment (possible only when the local subalignment has no gaps) or resampled it; log-spaced axis, 0 meaning no loss. (b) Median loss among each run's alignment-resampling proposals against true alignment length; filled points, frozen runs. Caveat: Historian's own log-likelihoods show that the resampled state is poor, not which step of the move makes it so (tests in table~\ref{tab:hyp}).}
+\caption{\textbf{Historian's tree moves fail when they must also resample the alignment.} (a) Log-likelihood change of every prune-and-regraft proposal in Historian's 80 chains, split by whether the move kept the current alignment (possible only when the local subalignment has no gaps) or resampled it; log-spaced axis, 0 meaning no loss. (b) Median loss among each dataset's alignment-resampling proposals (default-start chain) against true alignment length; filled points, frozen chains. Caveat: Historian's own log-likelihoods show that the resampled state is poor, not which step of the move makes it so (tests in table~\ref{tab:hyp}).}
 \label{fig:spr}
 \end{figure*}
 
-\subsection{Historian froze from other starting trees and on new data}
-Two follow-up tests on the six frozen datasets asked how general the freeze is (table~\ref{tab:starts}). The first changed only the starting tree (H4). From the true tree, made clock-like, five of six runs never changed topology in two hours; the sixth, T1/S5, left the true tree once and did not return. From a random tree, no run ever visited the true tree, and none changed topology more than nine times. The two starts gave different answers to the same question. Every random-start run ended with a worse log score than its true-start twin, by 27 nats on T1/S5 and by 104 to 2,621 on the rest. Converged chains would agree whatever their start, so the search had failed. A good start only hides this: the chain reports the true tree because it was given the true tree.
-
-The second test used new data. I re-simulated each dataset on a clock-like version of its true tree, the kind of tree Historian assumes, and ran Historian from its usual start. Five of six runs never changed topology, four of them on a wrong tree. The exception, T3/S2, changed topology 662 times and spent 36\% of its samples on the true tree.
-
-\begin{table*}[!t]
-\caption{On the six frozen datasets, Historian rarely moved from any starting tree, and five of six runs froze on clock-like data. One two-hour run per condition. Changes, topology changes between consecutive saved samples; RF, normalised unrooted Robinson--Foulds distance to the true tree at the first and last saved sample; score gap, how far the random-start run's median log score fell below the true-start run's (second half of each run).\label{tab:starts}}
-\centering\footnotesize
-\begin{tabular}{@{}lrcrcrrc@{}}
-\toprule
- & \multicolumn{2}{c}{From the true tree} & \multicolumn{3}{c}{From a random tree} & \multicolumn{2}{c}{Clock-like data, usual start} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(l){7-8}
-Dataset & Changes & RF & Changes & RF & Score gap, nats & Changes & RF \\
-\midrule
-T1/S5 & 1 & 0.00 $\to$ 0.33 & 6 & 1.00 $\to$ 0.33 & 27 & 0 & 0.33 $\to$ 0.33 \\
-T2/S1 & 0 & 0.00 $\to$ 0.00 & 9 & 1.00 $\to$ 1.00 & 2,054 & 0 & 0.08 $\to$ 0.08 \\
-T2/S2 & 0 & 0.00 $\to$ 0.00 & 0 & 0.86 $\to$ 0.86 & 2,111 & 0 & 0.14 $\to$ 0.14 \\
-T2/S3 & 0 & 0.00 $\to$ 0.00 & 4 & 1.00 $\to$ 1.00 & 2,621 & 0 & 0.00 $\to$ 0.00 \\
-T3/S1 & 0 & 0.00 $\to$ 0.00 & 1 & 1.00 $\to$ 1.00 & 734 & 0 & 0.17 $\to$ 0.17 \\
-T3/S2 & 0 & 0.00 $\to$ 0.00 & 1 & 0.75 $\to$ 0.50 & 104 & 662 & 0.25 $\to$ 0.00 \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
 \section{Discussion}
-A joint sampler's tree search can stop while the sampler still looks busy. In Historian, alignment moves kept the likelihood fluctuating, so its trace signalled slow mixing (likelihood ESS 21.9) without saying what had stopped. Topology statistics, which need no ground truth, showed that it was the tree. The sealed truth showed the cost: on the six frozen datasets, where BAli-Phy recovered the true tree every time, Historian kept a wrong tree on five.
+A joint sampler's tree search can stop while the sampler still looks busy. In Historian, alignment moves kept the likelihood fluctuating, so its trace signalled slow mixing (likelihood ESS 77.5) without saying what had stopped. Topology statistics, which need no ground truth, showed that it was the tree, and independent chains from different starts never agreed. The sealed truth showed the cost: on the nine datasets where Historian's default-start chain froze, BAli-Phy recovered the true tree on six, and Historian kept a wrong tree on eight.
 
-The lesson reaches beyond Historian. Topology diagnostics are known to catch failures that scalar ESS misses \citep{Nylander2008, Lanfear2016, Harrington2021}, but those studies fixed the alignment. In a joint sampler the failure hides more easily, because the alignment keeps the likelihood moving. Benchmarks can miss it as well. Alignment accuracy, which structural benchmarks measure, was tied on most datasets while tree accuracy differed substantially, so structural references would have rated the samplers as close, and inferred reference trees could not have said which was right. This supports the advice of \citet{Iantorno2014} to match the benchmark to the inference task: structure tests biological realism, simulation tests correctness, and the two complement each other. For Historian, the per-proposal logs go further and point to specific fixes. For EvolMoves, the same datasets and diagnostics become routine checks.
+The lesson reaches beyond Historian. Topology diagnostics are known to catch failures that scalar ESS misses \citep{Nylander2008, Lanfear2016, Harrington2021}, but those studies fixed the alignment. In a joint sampler the failure hides more easily, because the alignment keeps the likelihood moving. A single chain hides it further: from one start, a frozen chain reports one confident tree. Only chains from different starts, compared on split frequencies, showed that Historian's answer depended on where it began. Benchmarks can miss the failure as well. Alignment accuracy, which structural benchmarks measure, was tied from the default start while tree accuracy differed, so structural references would have rated the samplers as close, and inferred reference trees could not have said which was right. This supports the advice of \citet{Iantorno2014} to match the benchmark to the inference task: structure tests biological realism, simulation tests correctness, and the two complement each other. For Historian, the per-proposal logs go further and point to specific fixes. For EvolMoves, the same datasets and diagnostics become routine checks.
 
 \subsection{Why the tree froze: tests for Historian}
-Table~\ref{tab:hyp} lists four hypotheses for the freeze. Follow-up runs tested H4 (table~\ref{tab:starts}); H1--H3 need changes to Historian's code and remain untested.
+Table~\ref{tab:hyp} lists four hypotheses for the freeze. The random-start chains test H4; H1--H3 need changes to Historian's code and remain untested.
 
-The leading hypothesis (H1) is that the realignment, not the new topology, makes proposals fail. Historian realigns a whole clade in a single draw, from a local model and within a band around the guide alignment. Small errors then accumulate over columns, so proposals on long alignments are almost never accepted. Two observations fit: the loss grew faster than alignment length (fig.~\ref{fig:spr}b), and the reverse terms were strongly negative on the frozen datasets. The band also raises a correctness question: if the current alignment drifts outside it, the reverse move cannot be proposed. The cheap alternative, keeping the alignment, needs a gap-free local subalignment, which the frozen datasets never offered (H2). Two more features probably make matters worse. The regrafted parent keeps its old height, and its new position is chosen by fixed geometric weights rather than by likelihood (H3), which may be why even kept-alignment proposals lost a median 9.6 nats. And because every run starts from one UPGMA tree, a run that accepts no rearrangement simply reports that tree (H4). Changing the start changed where the chain got stuck, not whether it did.
+The leading hypothesis (H1) is that the realignment, not the new topology, makes proposals fail. Historian realigns a whole clade in a single draw, from a local model and within a band around the guide alignment. Small errors then accumulate over columns, so proposals on long alignments are almost never accepted. Two observations fit: the loss grew with alignment length and was larger per column on the frozen datasets (fig.~\ref{fig:spr}b), and on three of them the reverse terms were also strongly negative. The band also raises a correctness question: if the current alignment drifts outside it, the reverse move cannot be proposed. The cheap alternative, keeping the alignment, needs a gap-free local subalignment, which eight of the nine frozen datasets never offered in the default-start chain (H2). Two more features probably make matters worse. The regrafted parent keeps its old height, and its new position is chosen by fixed geometric weights rather than by likelihood (H3), which may be why even kept-alignment proposals lost a median 2.6 log-likelihood units. And because every default run starts from one UPGMA tree, a chain that accepts no rearrangement simply reports that tree (H4). Random starts changed where the chains got stuck, not whether they did.
 
 \begin{table*}[!t]
 \caption{Of four hypotheses for the freeze, the leading one (H1) is that the realignment, not the new topology, makes tree proposals fail. For each: the evidence here, a direct test in Historian and how EvolMoves handles the same step.\label{tab:hyp}}
@@ -293,41 +308,38 @@ The leading hypothesis (H1) is that the realignment, not the new topology, makes
 Hypothesis & Evidence here & Test in Historian & Design response (in EvolMoves) \\
 \midrule
 H1. One sampled realignment makes the proposed state poor &
-Resampled proposals lose a median 275 nats and 0.9\% are accepted; losses grow with alignment length; reverse terms strongly negative on frozen runs &
-Regraft to the original position while still resampling the alignment; widen the guide band; score candidate regrafts by the likelihood summed over alignments; check whether losses shrink on the six frozen datasets &
+Resampled proposals lose a median 242 log-likelihood units and 2.0\% are accepted; losses grow with alignment length and are larger per column on frozen datasets; reverse terms strongly negative on three frozen datasets &
+Regraft to the original position while still resampling the alignment; widen the guide band; score candidate regrafts by the likelihood summed over alignments; check whether losses shrink on the nine frozen datasets &
 Default tree move weights each candidate position by the likelihood summed over realignments (a Forward sum), not by one sampled alignment \\
 H2. Keeping the alignment is possible only without gaps &
-Kept-alignment proposals give 79\% of accepted moves but never arise on the frozen datasets &
+Kept-alignment proposals give 65\% of accepted moves but arose on only one frozen dataset in the default-start chains &
 Carry gapped alignments through the regraft by composing pairwise alignments, then realign with separate moves &
 Prune-and-regraft without realignment carries gapped alignments; available but off by default \\
 H3. Height-locked, likelihood-blind choice of regraft point &
-Even kept-alignment proposals lose a median 9.6 nats and are accepted 18.7\% of the time &
+Even kept-alignment proposals lose a median 2.6 log-likelihood units and are accepted 38.5\% of the time &
 Choose the new sibling by likelihood among several candidates; let the parent height move with the regraft &
 Multiple-try reattachment chooses among candidate positions and resamples the attaching branch length rather than inheriting it \\
 H4. Single UPGMA start &
-Frozen runs report their starting tree, wrong on 5 of 6; a 12-run reseeded pilot froze again &
-Done: 5 of 6 true-start runs never moved, and no random-start run reached the true tree. The start decides the answer, but a better one does not free the search &
+Default-start chains froze on their starting tree on 9 datasets, wrong on 8. Done: chains from random starts moved more but stayed near their starts; 6 of 60 ever visited the true tree, and no dataset's four chains agreed &
 Hands-free mode stops on split-frequency agreement across independent chains, not on likelihood ESS; chains could also start from different trees \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
 \subsection{Checks for EvolMoves}
-These findings shaped the EvolMoves redesign, which departs from Historian on H1, H3 and H4 (table~\ref{tab:hyp}). They also suggest four routine checks. First, add the six frozen datasets to EvolMoves's tests as a known-failure set: the chain must leave its starting topology and recover the true tree. Second, report topology ESS and distinct topologies per hour wherever likelihood ESS is reported. The hands-free mode already stops on split-frequency agreement between chains, and I chose EvolMoves's tree-move weight by topology ESS per hour (supplementary fig.~S2). Third, log the likelihood change and proposal term of every tree proposal, as Historian does, so that a failing move can be dissected as in figure~\ref{fig:spr}. Fourth, judge a new tree move by tree accuracy or tree distance travelled per hour on ReconBench, not by acceptance rate or moves per second. A measurement in the EvolMoves repository shows why. Holding fixed the parts of the alignment shared between topologies made each move cheaper but halved topology acceptance, so tree mixing got worse overall.
+These findings shaped the EvolMoves redesign, which departs from Historian on H1, H3 and H4 (table~\ref{tab:hyp}). They also suggest four routine checks. First, add the nine frozen datasets to EvolMoves's tests as a known-failure set: the chain must leave its starting topology and recover the true tree. Second, run several chains from different starts and report split-frequency agreement and topology ESS per hour wherever likelihood ESS is reported. The hands-free mode already stops on split-frequency agreement between chains, and I chose EvolMoves's tree-move weight by topology ESS per hour (supplementary fig.~S2). Third, log the likelihood change and proposal term of every tree proposal, as Historian does, so that a failing move can be dissected as in figure~\ref{fig:spr}. Fourth, judge a new tree move by tree accuracy or tree distance travelled per hour on ReconBench, not by acceptance rate or moves per second. A measurement in the EvolMoves repository shows why. Holding fixed the parts of the alignment shared between topologies made each move cheaper but halved topology acceptance, so tree mixing got worse overall.
 
 \subsection{Design choices and limitations}
-Simulating the truth buys an unambiguous answer key at the price of depending on a simulator. The main result, though, rests on control, not realism. Fixing the true parameters probably raises absolute accuracy for both tools, and small model mismatches, such as discrete gamma categories (table~\ref{tab:fair}), apply to both. One does not: Historian samples only clock-like trees, and the 20 main datasets are not clock-like, which may add to its tree error.
-
-The follow-ups do not show that Historian's model always favours the true tree. On T2/S1 the true-start run scored 194 nats better than the original frozen run, but on the other four datasets frozen on a wrong tree the two were within about 20 nats, and two runs that held the same tree on T2/S3 differed by 16.
+Simulating the truth buys an unambiguous answer key at the price of depending on a simulator. The main result, though, rests on control, not realism. Fixing the true parameters probably raises absolute accuracy for both tools, and small model mismatches, such as discrete gamma categories (table~\ref{tab:fair}), apply to both.
 
 Realism sets only how hard the datasets are, and fitting to real families keeps that difficulty in a realistic range. The simulator is still simpler than real protein evolution. Sites evolve independently, and indels are not linked to structure. The indel inputs are also rough. Rates and mean lengths came from parsimony-classified gap runs, and lengths were geometric, whereas SpartaABC estimates insertions and deletions separately by approximate Bayesian computation, with heavier-tailed Zipfian lengths \citep{Loewenthal2021}. These shortcuts make the datasets less like real alignments and may shift their difficulty. They do not make the test less fair: the simulated lengths were geometric, exactly as both samplers assume. They would matter for a claim about realism, and this study makes none.
 
-The study is also small. With 20 datasets and one chain per tool, I could not assess between-chain convergence in the main experiment, and I report only one significance test. Runs were limited by wall-clock time on one shared computer (four processes, no CPU-time record), so per-hour comparisons depend on the hardware. Tree error comes from one summary tree per tool rather than an average over the posterior. Discarding the first 10\% of each run as burn-in would change the median per-sample topology ratio only from 40.79 to 37.18. The freeze, though, does not hinge on Historian's single default seed: a 12-run pilot with new seeds (12 minutes each) reproduced it on all six frozen datasets.
+The study is also small: 20 datasets, so the significance tests have limited power for small effects such as the difference in exact tree recovery. Chains were limited by wall-clock time on one computer, twelve at a time, so per-hour comparisons depend on the hardware; CPU time matched wall time to within 0.5\%. Historian's default-start chain sets its tree accuracy, because its chains did not converge; a posterior average over its chains would mix answers from different starting trees. The tree-move diagnosis rests on Historian's own log-likelihoods, which show that the proposed states are poor but not which step makes them so.
 
-Last, some simulator inputs are approximate or only partly archived. The disordered-type model and its 266 scenarios are archived, but not the real-family table it was fitted to. The fitting tables keep 3.5\% of globular families but 82--86\% of membrane and fibrous ones. The tree-shape targets are approximate, because the $\gamma$ statistic and Colless index were computed on FastTree trees, which are not clock-like. And because the simulation seeds were not fixed, the archived datasets are themselves the record of what was simulated.
+Last, some simulator inputs are approximate or only partly archived. The disordered-type model and its 266 scenarios are archived, but not the real-family table it was fitted to. The fitting tables keep 3.5\% of globular families but 82--86\% of membrane and fibrous ones. The tree-shape targets are approximate, because the $\gamma$ statistic and Colless index were computed on FastTree trees estimated without a clock.
 
 \subsection{Future directions}
-Beyond the tests in table~\ref{tab:hyp}, I built a benchmark harness for EvolMoves that passes reference data only to the scoring stage (supplementary fig.~S3). Four extensions would strengthen the benchmark, and the first two address the limits above. Full-length replicate chains with fixed seeds and fixed sample budgets would allow scoring by split-frequency agreement (a re-run script is provided with the code). Richer indel simulation, with SpartaABC estimates, Zipfian lengths and structure-linked block indels, would also test how the samplers cope with an indel model they do not assume. An alignment-space convergence statistic is needed, because two chains can agree on alignment length while disagreeing on which residues are homologous. Finally, EvolMoves, BAli-Phy and Historian should run on the same ReconBench datasets alongside structural benchmarks, so that simulated truth and biological references meet on equal terms. That comparison would put to every joint sampler the question asked here of Historian: does its tree search really explore?
+Beyond the tests in table~\ref{tab:hyp}, I built a benchmark harness for EvolMoves that passes reference data only to the scoring stage (supplementary fig.~S3). Three extensions would strengthen the benchmark. Richer indel simulation, with SpartaABC estimates, Zipfian lengths and structure-linked block indels, would test how the samplers cope with an indel model they do not assume. An alignment-space convergence statistic is needed, because two chains can agree on alignment length while disagreeing on which residues are homologous. Finally, EvolMoves, BAli-Phy and Historian should run on the same ReconBench datasets alongside structural benchmarks, so that simulated truth and biological references meet on equal terms. That comparison would put to every joint sampler the question asked here of Historian: does its tree search really explore?
 
 \section{Materials and Methods}
 
@@ -338,38 +350,41 @@ The input was a Holmes Lab dataset of Pfam v36 seed alignments \citep{PaysanLafo
 A joint model of these parameters was fitted for each protein type and birth--death model regime. Rates were log-transformed and proportions logit-transformed. For each parameter, the Akaike information criterion chose a marginal distribution from 15 candidate families. A Gaussian copula linked the marginals, so sampled scenarios keep the empirical correlations among parameters. A scenario was rejected if it lay more than 1.5 interquartile ranges outside the observed range or produced an extinct tree.
 
 \subsection{Tree and sequence simulation}
-For each scenario, DendroPy \citep{Sukumaran2010} grew a tree forward in time under the sampled birth--death model, with constant, linear or exponential rates. Simulated annealing then pulled the tree toward the sampled shape, using nearest-neighbour-interchange and subtree-prune-and-regraft moves under geometric cooling to minimise the Euclidean distance between the tree's (Colless, $\gamma$) pair and the target. This design took three attempts: mixed birth--death and coalescent models gave trees unlike their source families, a mammalian-consensus target controlled distance but not shape, and only trees grown under the fitted birth--death model and annealed to sampled shape statistics matched both balance and branching tempo. INDELible v1.03 \citep{Fletcher2009} evolved amino-acid sequences down each tree under the LG model \citep{Le2008}, with continuous gamma rate variation, a small proportion of invariant sites (0.03--4.3\%) and geometric indel lengths (specified as negative binomial with shape 1). It recorded the true alignment, the true tree and all ancestral sequences, which stayed sealed until scoring. I chose INDELible over indel-Seq-Gen \citep{Strope2007} because the version of indel-Seq-Gen available to me required source patches and misread its own length-distribution syntax.
+For each scenario, DendroPy \citep{Sukumaran2010} grew a tree forward in time under the sampled birth--death model, with constant, linear or exponential rates. Simulated annealing then pulled the tree toward the sampled shape, using nearest-neighbour-interchange and subtree-prune-and-regraft moves under geometric cooling to minimise the Euclidean distance between the tree's (Colless, $\gamma$) pair and the target. This design took three attempts: mixed birth--death and coalescent models gave trees unlike their source families, a mammalian-consensus target controlled distance but not shape, and only trees grown under the fitted birth--death model and annealed to sampled shape statistics matched both balance and branching tempo. Each annealed tree was then made clock-like: its topology was kept, each node's height was set to its longest path to a leaf, and all heights were rescaled so that the root height equalled the tree's mean root-to-tip distance. INDELible v1.03 \citep{Fletcher2009} evolved amino-acid sequences down each clock-like tree under the LG model \citep{Le2008}, with continuous gamma rate variation, a small proportion of invariant sites (0.03--4.3\%) and geometric indel lengths (specified as negative binomial with shape 1), with a fixed random seed per dataset. It recorded the true alignment, the true tree and all ancestral sequences, which stayed sealed until scoring. I chose INDELible over indel-Seq-Gen \citep{Strope2007} because the version of indel-Seq-Gen available to me required source patches and misread its own length-distribution syntax.
 
 \subsection{Samplers and settings}
 Both samplers were given the parameters that generated each dataset and held them fixed: the LG08 matrix and frequencies, the simulated gamma shape with five discrete categories, and the simulated indel rate and mean length. Both tools take a single indel rate, so the simulated insertion and deletion values were averaged. Neither used an invariant-site class. Table~\ref{tab:fair} lists all settings, and supplementary table S5 the full command lines.
 
-Historian \citep{Holmes2017} was run from a lab fork, \texttt{historian-mod}. I instrumented it to log the likelihood, indel count, substitution count and mean indel length at every saved sample, matching the fields in BAli-Phy's trace. Historian has no moves for model parameters, so its rates stayed at the supplied values. It starts MCMC from a UPGMA tree. Its prune-and-regraft move has three steps. First, the pruned node's parent keeps its height. Second, a new sibling is chosen among branches spanning that height, with weights falling by a factor of 1.5 per rank of distance. Third, the alignment is kept if the five affected sequences share an ungapped subalignment; otherwise, new pairwise alignments are sampled within a band around the guide alignment. I parsed each proposal's log-likelihood change and proposal term from Historian's run logs.
+Historian \citep{Holmes2017} was run from a lab fork, \texttt{historian-mod}. I instrumented it to log the likelihood, indel count, substitution count and mean indel length at every saved sample, matching the fields in BAli-Phy's trace. For this study I also corrected two problems that appear only when it is compiled on Linux: a random-number bug that limited which moves it proposed, and slow arithmetic, whose fix leaves the output for a given seed unchanged. Historian has no moves for model parameters, so its rates stayed at the supplied values. By default it starts MCMC from a UPGMA tree. Its prune-and-regraft move has three steps. First, the pruned node's parent keeps its height. Second, a new sibling is chosen among branches spanning that height, with weights falling by a factor of 1.5 per rank of distance. Third, the alignment is kept if the five affected sequences share an ungapped subalignment; otherwise, new pairwise alignments are sampled within a band around the guide alignment. I parsed each proposal's log-likelihood change and proposal term from Historian's run logs.
 
 BAli-Phy v4.1 (version 3 is described by \citealp{Redelings2021}) used the RS07 indel model \citep{Redelings2007}, with every parameter fixed in the model specification.
 
-\subsection{Experiments}
-Every run used one chain. Experiments 1--3 ran on an Apple M1 iMac (16 GB), four processes at a time. The main experiment (Experiment 2) gave each run a two-hour wall-clock limit. Two smaller experiments shared a set of four datasets: Experiment 1 gave each tool a fixed iteration budget, and Experiment 3 a seven-hour limit. Supplementary table S4 summarises both.
+\subsection{Chains}
+Each tool ran four independent chains per dataset, each with a fixed seed and a two-hour wall-clock limit, 160 chains in all. Chain~1 used each tool's default start. Historian's chains 2--4 started from independent random clock-like trees, which joined lineages uniformly at random with merge times up to the true tree's root height. Without them, all four chains would have started from the same UPGMA tree, and a frozen chain would have looked converged. BAli-Phy's chains differed by seed and drew their own starting trees. The chains ran twelve at a time, one per physical core, on an AMD Ryzen 9 5900X (12 cores, 32 GB) under Ubuntu 24.04 in the Windows Subsystem for Linux; each tool's chains for a dataset ran side by side. Peak memory was below 100 MB per Historian chain and 600 MB per BAli-Phy chain.
 
-Three follow-ups used the six frozen datasets and Historian's Experiment 2 settings, with fixed seeds. The seeded pilot (12 runs of 12 minutes) ran on a separate Linux machine. The starting-tree and clock-like-data tests (18 runs of two hours, four at a time) ran on an Apple M4 laptop (24 GB), so their sample counts are not comparable with Experiment 2. Historian needs a clock-like start, so each true tree kept its topology while its node heights were set from the longest path to a leaf and rescaled to the tree's mean root-to-tip distance. Random starts joined lineages uniformly at random up to the same height. For the clock-like data, INDELible re-simulated each dataset once on the clock-like true tree with the original substitution and indel parameters.
+\subsection{Exploration, convergence and accuracy metrics}
+The first 10\% of each chain was discarded as burn-in. A chain's summary tree was its most frequent unrooted topology. Topology ESS was computed from the series of RF distances between each saved tree and the summary tree, using Geyer's initial-positive-sequence estimator of the autocorrelation time \citep{Lanfear2016}. A chain on a single topology has ESS 1. Likelihood ESS used the same estimator on the log-likelihood trace.
 
-\subsection{Exploration and accuracy metrics}
-Each run's summary tree was the conditional-clade-distribution (CCD1) maximum a posteriori tree \citep{Larget2013, Berling2025}, computed with TreeStat2 (BEAST v2.7.8). Topology ESS was computed from the series of RF distances between each saved tree and the summary tree, using the initial-positive-sequence estimator of the autocorrelation time \citep{Lanfear2016}. A run on a single topology has ESS 1. No burn-in was removed from the tree samples. Likelihood ESS conventions are in the Supplementary Material.
+To compare exploration, let $N$ be a chain's number of saved samples and $U$ the number of distinct unrooted topologies among them. I counted unrooted topologies because BAli-Phy writes its unrooted trees with arbitrary roots, so rooted counts would inflate its total. Within each dataset, I took the BAli-Phy to Historian ratio of $U/N$, and of $U$ per hour.
 
-To compare exploration, let $N$ be a run's number of saved samples and $U$ the number of distinct unrooted topologies among them. I counted unrooted topologies because BAli-Phy writes its unrooted trees with arbitrary roots, so rooted counts would inflate its total. Within each dataset, I took the BAli-Phy to Historian ratio of $U/N$, and of $U$ per hour.
+Between-chain agreement used the average standard deviation of split frequencies (ASDSF) over splits with frequency at least 0.1 in some chain, as in MrBayes, and the rank-normalised split-$\hat R$ of \citet{Vehtari2021} on the log-likelihood and on each sample's RF distance to the pooled chains' most frequent topology. $\hat R$ is infinite when chains sit on different fixed values.
 
-Tree error was the normalised unrooted RF distance \citep{Robinson1981} between each tool's summary tree and the true tree, $|S_X \triangle S^\ast|/(|S_X|+|S^\ast|)$, where $S_X$ and $S^\ast$ are their sets of non-trivial splits.
+Tree error was the normalised unrooted RF distance \citep{Robinson1981} between a summary tree and the true tree, $|S_X \triangle S^\ast|/(|S_X|+|S^\ast|)$, where $S_X$ and $S^\ast$ are their sets of non-trivial splits. I also report the posterior-mean RF over sampled trees.
 
-Both tools' alignment samples were summarised the same way: the first 200 samples were discarded, the rest were restricted to the leaves, and BAli-Phy's \texttt{alignment-max} tool produced a posterior-decoded alignment. FastSP \citep{Mirarab2011} then scored it against the true alignment by SP recall, SP precision, their F1 and the total-column (TC) score, the fraction of true columns recovered exactly.
+Alignments were scored against the true alignment, restricted to the leaves, at 200 evenly spaced sampled alignments per chain after burn-in, and the scores averaged: SP recall, SP precision, their F1 and the TC score.
+
+\subsection{Statistics}
+Each comparison between tools used the 20 datasets as paired units. For each dataset and tool I took the median over the four chains (or the between-chain statistic, or the default-start chain, as named), and tested the BAli-Phy minus Historian differences with a two-sided Wilcoxon signed-rank test. Effect sizes are the matched-pairs rank-biserial correlation and the Hodges--Lehmann estimate of the median difference, with a percentile bootstrap 95\% interval over datasets (10,000 resamples). $p$-values in table~\ref{tab:tests} are Holm-adjusted over its 14 tests. Exact recovery of the true tree was compared with McNemar's exact test, and the association between Historian's freeze and BAli-Phy's recovery of the true tree with Fisher's exact test.
 
 \subsection{Verification}
-I recomputed every reported number, including topology counts, exploration ratios and RF distances, from the archived raw traces with an independent script. Topology counts agree with the archived ones to within one sample per run. The check found two errors in the archived evaluator, both caused by roots. First, it computed RF distances on rooted trees, which penalises BAli-Phy for a root it does not estimate. Rescoring on unrooted trees changed the mean tree errors from 0.320 (Historian) and 0.343 (BAli-Phy) to 0.267 and 0.141, reversing which tool appeared more accurate. Second, its exploration ratio counted rooted topologies, which inflated BAli-Phy's count on 12 of 20 datasets and raised the median per-sample ratio from 40.79 to 63.61. The unrooted values are correct and are used throughout.
+A smoke test on short chains checked that the scoring read both tools' outputs and that every simulated dataset was well formed before the full run. Every finished chain ran its full two hours and saved samples. All reported numbers were computed by the scripts released with the data from the raw chains.
 
 \section*{Supplementary Material}
 Supplementary tables S1--S5, figures S1--S3 and ESS conventions follow the references.
 
 \section*{Data Availability}
 \sloppy
-Code, configuration files, simulated inputs and true histories, raw MCMC traces and per-run outputs are available at \url{https://github.com/blizzard-labs/phylo-mcmc-evaluation} (branch \texttt{2025-summer-evaluation}). The instrumented Historian is at \url{https://github.com/blizzard-labs/historian-mod}. Scripts and summaries for the follow-up runs are in \texttt{docs/2026\_preprint/overnight} of the same repository; their raw traces are not archived there. BAli-Phy random seeds are recorded in each run's \texttt{C1.run.json}. The EvolMoves issues and pull requests are at \url{https://github.com/ihh/evolmoves} (issues 38--54; pull requests 55--58 and 64).
+Code, configuration files, simulated inputs and true histories, raw MCMC traces and per-run outputs are available at \url{https://github.com/blizzard-labs/phylo-mcmc-evaluation} (branch \texttt{2025-summer-evaluation}). The instrumented Historian is at \url{https://github.com/blizzard-labs/historian-mod}. The parameter fits, the simulation pipeline and the empirical inputs are on branch \texttt{2025-summer-evaluation}. The clock-like datasets, the scripts that simulated, ran and scored them, every chain's seed and settings, the per-chain and per-dataset scores, the statistical tests and Historian's per-proposal move logs are in \texttt{docs/2026\_preprint/clockrerun} (branch \texttt{claude/project-thread-w6ntp3}); the raw chains (32~GB) are available on request. The EvolMoves issues and pull requests are at \url{https://github.com/ihh/evolmoves} (issues 38--54; pull requests 55--58 and 64).
 
 \fussy
 \setlength{\bibsep}{0.6pt plus 0.3pt}
@@ -424,6 +439,7 @@ Code, configuration files, simulated inputs and true histories, raw MCMC traces 
 \bibitem[Thorne et~al.(1991)]{Thorne1991} Thorne JL, Kishino H, Felsenstein J. 1991. An evolutionary model for maximum likelihood alignment of DNA sequences. J Mol Evol. 33:114--124.
 \bibitem[Thorne et~al.(1992)]{Thorne1992} Thorne JL, Kishino H, Felsenstein J. 1992. Inching toward reality: an improved likelihood model of sequence evolution. J Mol Evol. 34:3--16.
 \bibitem[Thornton(2004)]{Thornton2004} Thornton JW. 2004. Resurrecting ancient genes: experimental analysis of extinct molecules. Nat Rev Genet. 5:366--375.
+\bibitem[Vehtari et~al.(2021)]{Vehtari2021} Vehtari A, Gelman A, Simpson D, Carpenter B, Bürkner P-C. 2021. Rank-normalization, folding, and localization: an improved $\widehat{R}$ for assessing convergence of MCMC. Bayesian Anal. 16:667--718.
 \bibitem[Westesson et~al.(2012)]{Westesson2012} Westesson O, Lunter G, Paten B, Holmes I. 2012. Accurate reconstruction of insertion-deletion histories by statistical phylogenetics. PLoS One 7:e34572.
 \bibitem[Whidden and Matsen(2015)]{Whidden2015} Whidden C, Matsen FA IV. 2015. Quantifying MCMC exploration of phylogenetic tree space. Syst Biol. 64:472--491.
 \bibitem[Wong et~al.(2008)]{Wong2008} Wong KM, Suchard MA, Huelsenbeck JP. 2008. Alignment uncertainty and genomic analysis. Science 319:473--476.
@@ -439,60 +455,42 @@ Code, configuration files, simulated inputs and true histories, raw MCMC traces 
 \renewcommand{\thetable}{S\arabic{table}}\renewcommand{\thefigure}{S\arabic{figure}}
 
 \begin{table}[!htbp]\centering
-\caption{Per-dataset results, Experiment 2 (two-hour limit). H, Historian; B, BAli-Phy; $N$, saved samples; $U$, distinct unrooted topologies; topology ESS, effective sample size of the tree samples; RF, normalised unrooted Robinson--Foulds distance to the true tree from each summary tree and from Historian\textquoteright s first saved tree (H start). $^\dagger$Historian kept a single topology for the whole run.}
+\caption{Per-dataset results from each tool's default-start chain (chain~1). H, Historian; B, BAli-Phy; Seqs, sequences; Cols, true alignment columns; $N$, saved samples; $U$, distinct unrooted topologies; topology ESS, effective sample size of the tree samples; SP recall, averaged over 200 sampled alignments; RF, normalised unrooted Robinson--Foulds distance to the true tree from each chain's most frequent tree and from Historian\textquoteright s starting tree (H start). $^\dagger$Historian kept a single topology for the whole chain.}
 \input{per_dataset_table.tex}
 \end{table}
 
-\begin{table}[!htbp]\centering\small
-\caption{Historian move acceptance, Experiment 2.}
-\begin{tabular}{lrrrr}\toprule
-Move & Decisions & Accepted & Pooled rate & Median per run \\\midrule
-Prune and regraft & 124,448 & 4,533 & 3.64\% & 1.02\% \\
-Node alignment & 76,304 & 16,740 & 21.94\% & 20.63\% \\
-Node height & 248,598 & 111,189 & 44.73\% & 38.92\% \\
-Rescale & 248,896 & 67,019 & 26.93\% & 19.89\% \\
-Branch alignment & 23,280 & 21,863 & 93.91\% & 100.00\% \\\bottomrule
-\end{tabular}\end{table}
+\begin{table}[!htbp]\centering
+\caption{Agreement among each tool's four chains, per dataset. ASDSF, average standard deviation of split frequencies; $\hat R$, rank-normalised split-$\hat R$ on the log-likelihood and on each sample's RF distance to the pooled most frequent tree ($\infty$ when chains sit on different fixed trees); Same mode, whether all four chains had the same most frequent tree (Historian/BAli-Phy); RF, normalised RF distance to the true tree of the pooled chains' most frequent tree and averaged over all pooled samples.}
+\input{between_chain_table.tex}
+\end{table}
 
 \begin{table}[!htbp]\centering\small
-\caption{Sampling diagnostics, Experiment 2 (medians over 20 runs per tool; not paired ratios). Historian saves a sample after every move and BAli-Phy after a sweep of moves, so per-sample statistics (transition fraction, longest run) mostly reflect how often each tool saves; the topology ESS and per-hour counts are the fair comparison.}
-\begin{tabular}{lrr}\toprule
-Diagnostic & Historian & BAli-Phy \\\midrule
-Saved samples $N$ & 32,092.5 & 11,797.5 \\
-Topology ESS & 4.8 & 5,521 \\
-Distinct unrooted topologies & 9 & 210 \\
-Transition fraction (adjacent samples with different unrooted tree) & 0.105\% & 91.70\% \\
-Longest run on one rooted topology (saved samples) & 4,040 & 3.5 \\
-Modal topology occupancy & 30.74\% & 4.56\% \\
-Likelihood autocorrelation, lag 1 / lag 100 & 0.992 / 0.596 & 0.097 / 0.0005 \\
-Likelihood ESS, recomputed (first 10\% discarded) & 21.93 & 5,611.87 \\\bottomrule
-\end{tabular}\end{table}
+\caption{Historian move acceptance over all 80 chains. Decisions exclude proposals Historian bypassed before computing an acceptance ratio.}
+\input{move_table.tex}
+\end{table}
 
 \begin{table}[!htbp]\centering\small
-\caption{Experiments 1 and 3. Across all experiments, 26 pairs (52 runs) were fully scored.}
-\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
-Experiment & Result \\\midrule
-1: configured iteration budgets, four datasets & Mean SP recall 84.57\% (Historian) vs.\ 87.54\% (BAli-Phy); RF 0.355 vs.\ 0.114; BAli-Phy lower RF on 4/4, but it ran 29.45 vs.\ 3.47 hours, so iteration budgets were not equal work. \\
-3: seven-hour limit, same four datasets & Only 2 of 4 pairs fully scored; SP 96.09\% vs.\ 97.92\%; RF 0.341 vs.\ 0.227. \\\bottomrule
-\end{tabularx}\end{table}
+\caption{Sampling diagnostics (medians over the 20 default-start chains per tool; not paired ratios). Historian saves a sample after every move and BAli-Phy after a sweep of moves, so per-sample statistics (transition fraction, longest run) mostly reflect how often each tool saves; the topology ESS and per-hour counts are the fair comparison.}
+\input{diagnostics_table.tex}
+\end{table}
 
 \begin{table}[!htbp]\centering\small
 \caption{Software and settings.}
 \begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
 Component & Version / setting \\\midrule
-Simulator & INDELible v1.03; LG; continuous gamma; invariant sites (0.03--4.3\%); negative-binomial indel lengths with shape 1 (geometric), max 100 \\
+Simulator & INDELible v1.03; LG; continuous gamma; invariant sites (0.03--4.3\%); negative-binomial indel lengths with shape 1 (geometric), max 100; clock-like trees \\
 Parameter fitting & ModelTest-NG v0.1.7; RPANDA; \texttt{copulas} Gaussian copula; marginals by AIC \\
-Historian & \texttt{historian-mod} v0.0.1: \texttt{reconstruct -mcmc -model lg.json -gamma 5 -shape $\alpha$ -trace} \\
+Historian & \texttt{historian-mod} v0.0.1, with two Linux fixes (Materials and Methods): \texttt{reconstruct -mcmc -model lg.json -gamma 5 -shape $\alpha$ -trace} \\
 BAli-Phy & v4.1: \texttt{-A Amino-Acids -S 'lg08 +> f(lg08\_freq) +> Rates.gamma(5,alpha=$\alpha$)' -I 'rs07(rate=$r$,mean\_length=$\ell$)'} \\
-Limits & Exp.~1: iteration budgets; Exp.~2: 2 h wall clock; Exp.~3: 7 h wall clock; one chain per tool \\
-Summaries & BAli-Phy \texttt{alignment-max} posterior decoding (first 200 samples skipped); CCD1 MAP tree (TreeStat2, BEAST v2.7.8) \\
-Scoring & FastSP v1.7.1; unrooted RF over non-trivial splits \\
-Hardware & Exps.~1--3: Apple M1 iMac, 16 GB, macOS 15.6. Starting-tree and clock-like-data tests: Apple M4 laptop, 24 GB, macOS 26.5. Four concurrent processes \\\bottomrule
+Chains & Four per tool per dataset, two-hour wall-clock limit each, fixed seeds; first 10\% discarded \\
+Summaries & Most frequent unrooted topology per chain and over pooled chains; 200 evenly spaced sampled alignments per chain \\
+Scoring & SP recall, precision, F1 and TC against the true leaf alignment; unrooted RF over non-trivial splits \\
+Hardware & AMD Ryzen 9 5900X (12 cores), 32 GB, Windows with WSL2 Ubuntu 24.04; twelve chains at a time, one core each \\\bottomrule
 \end{tabularx}\end{table}
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=0.5\textwidth]{figs/figS_tc.pdf}
-\caption{\textbf{Total-column (TC) scores show the same pattern as SP recall} (fig.~\ref{fig:align}). TC is the fraction of true alignment columns recovered exactly. Points above the dashed line favour BAli-Phy; filled points are runs in which Historian's tree froze. Caveat: TC is stricter than SP and is noisier on short alignments.}
+\caption{\textbf{Total-column (TC) scores show the same pattern as SP recall} (fig.~\ref{fig:align}). TC is the fraction of true alignment columns recovered exactly. Points above the dashed line favour BAli-Phy; filled points are datasets on which Historian's default-start tree froze. Caveat: TC is stricter than SP and is noisier on short alignments.}
 \end{figure}
 
 \begin{figure}[!htbp]\centering
@@ -506,6 +504,6 @@ Hardware & Exps.~1--3: Apple M1 iMac, 16 GB, macOS 15.6. Starting-tree and clock
 \end{figure}
 
 \subsection*{ESS conventions}
-Recomputed ESS is $n/\hat\tau$, where $\hat\tau$ is an initial-positive, monotone paired-lag estimate of integrated autocorrelation time from FFT autocovariances (first 10\% discarded). The archived evaluator instead used $n/(2\hat\tau+1)$ with $\hat\tau = 1+2\sum_k\hat\rho_k$, truncated at the first autocorrelation below 0.1 and capped at 200 lags. Median paired likelihood-ESS ratio (BAli-Phy/Historian): 16.95 archived, 119.21 recomputed. Neither estimator measures topology mixing.
+ESS is $n/\hat\tau$, where $n$ is the number of saved samples after burn-in and $\hat\tau$ is Geyer's initial-positive-sequence estimate of the integrated autocorrelation time, computed from FFT autocovariances. Topology ESS applies it to each sample's RF distance from the chain's most frequent tree; a chain on one topology has ESS 1. Likelihood ESS applies it to the log-likelihood and does not measure topology mixing.
 
 \end{document}
