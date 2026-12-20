@@ -1,0 +1,15 @@
+metric,column,n,higher_is_better,median_historian,median_baliphy,baliphy_better,ties,historian_better,wilcoxon_W,p,rank_biserial,hodges_lehmann_baliphy_minus_historian,hl_ci_low,hl_ci_high,p_holm
+"Topology ESS (median over chains, log10)",topology_ess_median_chains,20,True,0.598581,3.719901,19,0,1,1.0,4e-06,0.990476,2.908151,2.674355,3.157051,3.4e-05
+"Topology ESS per hour (median over chains, log10)",topology_ess_per_hour_median_chains,20,True,0.297416,3.418737,19,0,1,1.0,4e-06,0.990476,2.908151,2.681964,3.156983,3.4e-05
+"Log-likelihood ESS (median over chains, log10)",loglik_ess_median_chains,20,True,0.937351,3.778873,20,0,0,0.0,2e-06,1.0,2.213921,1.926148,2.537577,2.7e-05
+"Distinct topologies per hour (median over chains, log10)",distinct_topologies_per_hour_median_chains,20,True,0.999729,1.716696,20,0,0,0.0,2e-06,1.0,0.841424,0.616638,1.117719,2.7e-05
+ASDSF between chains,asdsf,20,False,0.297057,0.002247,20,0,0,0.0,2e-06,-1.0,-0.282654,-0.357319,-0.20647,2.7e-05
+"R-hat, log-likelihood (capped at 10)",rhat_loglik,20,False,2.519821,1.000159,20,0,0,0.0,2e-06,-1.0,-1.458885,-1.771568,-1.150065,2.7e-05
+"R-hat, topology (capped at 10)",rhat_topology,20,False,3.02493,1.000036,20,0,0,0.0,2e-06,-1.0,-2.852469,-4.943449,-1.37752,2.7e-05
+"RF of most frequent topology, pooled chains",pooled_modal_rf,20,False,0.267857,0.142857,12,6,2,17.5,0.027892,-0.666667,-0.090909,-0.181818,-0.017677,0.038467
+"Posterior-mean RF, pooled chains",pooled_mean_rf,20,False,0.607164,0.207296,16,0,4,10.0,8.2e-05,-0.904762,-0.347411,-0.471237,-0.17176,0.000574
+"RF of most frequent topology, chain 1 (default start)",modal_rf_chain1,20,False,0.25,0.159664,11,7,2,3.0,0.002968,-0.934066,-0.081731,-0.149892,-0.032828,0.011871
+SP recall (median over chains),sp_recall_median_chains,20,True,0.973182,0.976657,14,0,6,43.0,0.019234,0.590476,0.010404,0.000907,0.021875,0.038467
+SP precision (median over chains),sp_precision_median_chains,20,True,0.978408,0.982701,16,0,4,13.0,0.000168,0.87619,0.008639,0.003126,0.017253,0.000839
+SP F1 (median over chains),sp_f1_median_chains,20,True,0.975783,0.979588,15,0,5,30.0,0.003654,0.714286,0.010563,0.002852,0.019872,0.011871
+Total-column score (median over chains),tc_median_chains,20,True,0.795656,0.884702,17,0,3,10.0,8.2e-05,0.904762,0.111833,0.055836,0.167753,0.000574
