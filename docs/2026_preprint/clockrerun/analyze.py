@@ -19,7 +19,8 @@ frozen chains to BAli-Phy's recovery of the true tree (as in the paper).
 
 Usage: python3 analyze.py --out <run dir>   (writes chains.csv, between_chains.csv, datasets.csv,
        tests.csv and summary.md into <run dir>/analysis). Needs numpy and scipy."""
-import argparse, csv, glob, json, os, sys
+import argparse, csv, glob, json, os, re, sys
+from concurrent.futures import ProcessPoolExecutor
 from collections import Counter
 import numpy as np
 from scipy import stats
@@ -63,7 +64,7 @@ def split_rhat(chains):
         h = np.array(h); m, nn = h.shape
         if np.ptp(h) == 0: return 1.0 if len(set(h.ravel())) == 1 else float('inf')
         W = h.var(axis=1, ddof=1).mean(); B = nn * h.mean(axis=1).var(ddof=1)
-        if W == 0: return float('inf')
+        if W <= 1e-12 * h.var(): return float('inf')   # every chain constant (up to rounding), but not equal
         return float(np.sqrt(((nn - 1) / nn * W + B / nn) / W))
     def z(h):
         r = stats.rankdata(np.ravel(h)).reshape(np.shape(h))
@@ -117,6 +118,18 @@ def baliphy_samples(o, names, n_align):
     alns = [{k: v for k, v in read_fasta_text(blocks[i]).items() if k in names} for i in keep]
     return trees, lp, alns
 
+def topologies(trees, L):
+    """Split set of every sampled tree. Equal topologies share one object: with millions of samples,
+    separate copies need far more memory than a desktop has."""
+    by_string, shared, out = {}, {}, []
+    for t in trees:
+        k = re.sub(r':[^,()]+', '', t)            # branch lengths do not matter
+        x = by_string.get(k)
+        if x is None:
+            x = splits(parse(t), L); x = by_string[k] = shared.setdefault(x, x)
+        out.append(x)
+    return out
+
 # ---------------- alignment accuracy ----------------
 def residue_columns(aln, names):
     """For each sequence, the column index of each residue."""
@@ -146,45 +159,53 @@ def align_scores(est, true, names):
                 tc=len(T & E) / len(T) if T else float('nan'))
 
 # ---------------- main ----------------
+def score_chain(j, ds, a):
+    """Per-chain metrics: (row, topologies after burn-in, log-likelihoods after burn-in)."""
+    o = os.path.join(a.out, 'runs', j['name'])
+    T = parse(open(ds['truth_tree']).read()); L = leaves(T); ST = splits(T, L); names = sorted(L)
+    row = dict(dataset=j['dataset'], tool=j['tool'], chain=j['chain'], start=j['start'])
+    done = os.path.join(o, 'done')
+    if not os.path.exists(done): row['status'] = 'not finished'; return row, None, None
+    rec = json.load(open(done)); row.update(status=rec['status'], hours=rec['wall_s'] / 3600, cpu_hours=rec['cpu_s'] / 3600)
+    got = (historian_samples if j['tool'] == 'historian' else baliphy_samples)(o, set(names), a.align_samples)
+    if not got or not got[0]: row['status'] += '; no samples'; return row, None, None
+    trees, lp, alns = got
+    S_all = topologies(trees, L)
+    b = int(len(S_all) * BURN); S = S_all[b:]; LP = lp[int(len(lp) * BURN):]
+    top, cnt = Counter(S).most_common(1)[0]
+    step = max(1, len(S) // 20000)
+    acc = [x for x in (align_scores(e, read_fasta_text(open(ds['truth_alignment'])), names) for e in alns) if x]
+    row.update(samples=len(S_all), samples_after_burnin=len(S), distinct_topologies=len(set(S_all)),
+               topology_changes=sum(1 for x, y in zip(S_all, S_all[1:]) if x != y),
+               topology_ess=ess([len(x ^ top) for x in S[::step]]),
+               loglik_ess=ess(LP[::max(1, len(LP) // 20000)]) if len(LP) > 3 else float('nan'),
+               start_rf=nrf(S_all[0], ST), modal_rf=nrf(top, ST), modal_share=cnt / len(S),
+               mean_rf=float(np.mean([nrf(x, ST) for x in S])),
+               p_true_topology=sum(1 for x in S if x == ST) / len(S),
+               frozen=int(len(set(S_all)) == 1), aligned_samples_scored=len(acc),
+               **{k: float(np.mean([x[k] for x in acc])) if acc else float('nan')
+                  for k in ('sp_recall', 'sp_precision', 'sp_f1', 'tc')})
+    row['topology_ess_per_hour'] = row['topology_ess'] / row['hours']
+    row['distinct_topologies_per_hour'] = row['distinct_topologies'] / row['hours']
+    return row, S, LP
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', required=True)
     ap.add_argument('--align-samples', type=int, default=200)
+    ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--boot', type=int, default=10000)
     a = ap.parse_args()
     A_DIR = os.path.join(a.out, 'analysis'); os.makedirs(A_DIR, exist_ok=True)
     jobs = json.load(open(os.path.join(a.out, 'jobs.json')))
     datasets = {d['dataset']: d for d in json.load(open(os.path.join(a.out, 'datasets.json')))}
-    chain_rows, split_sets, lp_sets, chain_samples = [], {}, {}, {}
-    for j in jobs:
-        o = os.path.join(a.out, 'runs', j['name']); ds = datasets[j['dataset']]
-        T = parse(open(ds['truth_tree']).read()); L = leaves(T); ST = splits(T, L); names = sorted(L)
-        row = dict(dataset=j['dataset'], tool=j['tool'], chain=j['chain'], start=j['start'])
-        done = os.path.join(o, 'done')
-        if not os.path.exists(done): row['status'] = 'not finished'; chain_rows.append(row); continue
-        rec = json.load(open(done)); row.update(status=rec['status'], hours=rec['wall_s'] / 3600, cpu_hours=rec['cpu_s'] / 3600)
-        got = (historian_samples if j['tool'] == 'historian' else baliphy_samples)(o, set(names), a.align_samples)
-        if not got or not got[0]: row['status'] += '; no samples'; chain_rows.append(row); continue
-        trees, lp, alns = got
-        S_all = [splits(parse(t), L) for t in trees]
-        b = int(len(S_all) * BURN); S = S_all[b:]; LP = lp[int(len(lp) * BURN):]
-        top, cnt = Counter(S).most_common(1)[0]
-        step = max(1, len(S) // 20000)
-        acc = [x for x in (align_scores(e, read_fasta_text(open(ds['truth_alignment'])), names) for e in alns) if x]
-        row.update(samples=len(S_all), samples_after_burnin=len(S), distinct_topologies=len(set(S_all)),
-                   topology_changes=sum(1 for x, y in zip(S_all, S_all[1:]) if x != y),
-                   topology_ess=ess([len(x ^ top) for x in S[::step]]),
-                   loglik_ess=ess(LP[::max(1, len(LP) // 20000)]) if len(LP) > 3 else float('nan'),
-                   start_rf=nrf(S_all[0], ST), modal_rf=nrf(top, ST), modal_share=cnt / len(S),
-                   mean_rf=float(np.mean([nrf(x, ST) for x in S])),
-                   p_true_topology=sum(1 for x in S if x == ST) / len(S),
-                   frozen=int(len(set(S_all)) == 1), aligned_samples_scored=len(acc),
-                   **{k: float(np.mean([x[k] for x in acc])) if acc else float('nan')
-                      for k in ('sp_recall', 'sp_precision', 'sp_f1', 'tc')})
-        row['topology_ess_per_hour'] = row['topology_ess'] / row['hours']
-        row['distinct_topologies_per_hour'] = row['distinct_topologies'] / row['hours']
-        chain_rows.append(row)
-        key = (j['dataset'], j['tool'])
-        chain_samples.setdefault(key, []).append(S); lp_sets.setdefault(key, []).append(LP)
+    chain_rows, lp_sets, chain_samples, shared = [], {}, {}, {}
+    with ProcessPoolExecutor(a.workers) as ex:
+        for j, (row, S, LP) in zip(jobs, ex.map(score_chain, jobs, [datasets[j['dataset']] for j in jobs], [a] * len(jobs))):
+            chain_rows.append(row)
+            if S is None: continue
+            key = (j['dataset'], j['tool'])
+            chain_samples.setdefault(key, []).append([shared.setdefault(x, x) for x in S]); lp_sets.setdefault(key, []).append(LP)
+            print(f"scored {j['name']}", file=sys.stderr, flush=True)
     # ---- between chains
     between = []
     for (d, tool), chains in sorted(chain_samples.items()):
@@ -232,13 +253,14 @@ def main():
     names_ds = sorted({r['dataset'] for r in dsrows})
     paired = [d for d in names_ds if (d, 'historian') in D and (d, 'baliphy') in D]
     # metric, column, transform, higher_is_better
+    cap10 = lambda x: np.minimum(x, 10)   # chains stuck on different values have infinite R-hat; keep them as worst
     family = [('Topology ESS (median over chains, log10)', 'topology_ess_median_chains', np.log10, True),
               ('Topology ESS per hour (median over chains, log10)', 'topology_ess_per_hour_median_chains', np.log10, True),
               ('Log-likelihood ESS (median over chains, log10)', 'loglik_ess_median_chains', np.log10, True),
               ('Distinct topologies per hour (median over chains, log10)', 'distinct_topologies_per_hour_median_chains', np.log10, True),
               ('ASDSF between chains', 'asdsf', None, False),
-              ('R-hat, log-likelihood', 'rhat_loglik', None, False),
-              ('R-hat, topology', 'rhat_topology', None, False),
+              ('R-hat, log-likelihood (capped at 10)', 'rhat_loglik', cap10, False),
+              ('R-hat, topology (capped at 10)', 'rhat_topology', cap10, False),
               ('RF of most frequent topology, pooled chains', 'pooled_modal_rf', None, False),
               ('Posterior-mean RF, pooled chains', 'pooled_mean_rf', None, False),
               ('RF of most frequent topology, chain 1 (default start)', 'modal_rf_chain1', None, False),
@@ -261,7 +283,7 @@ def main():
         if len(nz) >= 1:
             res = stats.wilcoxon(diff, zero_method='wilcox', alternative='two-sided')
             r = stats.rankdata(np.abs(nz)); rb = (r[nz > 0].sum() - r[nz < 0].sum()) / r.sum()
-            walsh = lambda x: np.median((x[:, None] + x[None, :])[np.triu_indices(len(x))])
+            walsh = lambda x: np.median((x[:, None] + x[None, :])[np.triu_indices(len(x))]) / 2   # pairwise means
             hl = walsh(diff); boots = [walsh(rng.choice(diff, len(diff))) for _ in range(min(a.boot, 2000 if len(diff) > 40 else a.boot))]
             row.update(wilcoxon_W=float(res.statistic), p=float(res.pvalue), rank_biserial=float(rb),
                        hodges_lehmann_baliphy_minus_historian=float(hl),
